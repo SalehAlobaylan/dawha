@@ -3171,6 +3171,24 @@ export interface SourceTreeSuggestion {
   geometryRevision: number;
   /** True when split/merge retired this occurrence; its evidence remains. */
   superseded: boolean;
+  /**
+   * The pipeline's derived triage lane (plan 037): auto_verified (🟢),
+   * quick_confirm (🟡), manual_review (🔴), or '' when not yet triaged.
+   * Derived from measured signals; it re-orders the queue and decides nothing.
+   */
+  triageLane?: "" | "auto_verified" | "quick_confirm" | "manual_review";
+  /** The lane's reasons and signals, as the triage stage recorded them. */
+  triage?: {
+    version?: string;
+    reasons?: string[];
+    signals?: {
+      agreements?: number;
+      agreement?: number;
+      lexiconMatch?: boolean;
+      outcome?: string;
+      crossModel?: boolean;
+    };
+  };
 }
 
 export type SourceTreeSuggestionDecision = "accepted" | "corrected" | "rejected" | "deferred";

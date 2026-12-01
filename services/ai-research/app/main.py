@@ -10,12 +10,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.chart_reading import create_chart_pipeline_router
 from app.chart_vision import configured_chart_vision, create_chart_vision_router
 from app.name_judge import (
     configured_name_judge,
     create_name_judge_router,
     name_judge_images_enabled,
 )
+from app.vision_providers import configured_vision_providers
 
 _DIACRITICS = re.compile(r"[\u064B-\u065F\u0670\u06D6-\u06ED]")
 _SPACES = re.compile(r"\s+")
@@ -122,6 +124,7 @@ app = FastAPI(
     description="Research assistance that never decides historical truth.",
 )
 app.include_router(create_chart_vision_router(configured_chart_vision()))
+app.include_router(create_chart_pipeline_router(configured_vision_providers()))
 app.include_router(
     create_name_judge_router(
         configured_name_judge(),
@@ -451,9 +454,7 @@ def routing_contains_any(value: str, terms: tuple[str, ...]) -> bool:
 def routing_query_type(value: str) -> str:
     normalized = normalized_routing_text(value)
     scores = {
-        query_type: sum(
-            normalized_routing_text(term) in normalized for term in terms
-        )
+        query_type: sum(normalized_routing_text(term) in normalized for term in terms)
         for query_type, terms in _ROUTING_QUERY_TERMS.items()
     }
     best_type = "general"
@@ -465,15 +466,13 @@ def routing_query_type(value: str) -> str:
     return best_type
 
 
-def routing_decision(
-    request: "RoutingRequest", fallback: bool = False
-) -> "RoutingDecision":
+def routing_decision(request: "RoutingRequest", fallback: bool = False) -> "RoutingDecision":
     value = normalized_routing_text(request.text)
     query_type = routing_query_type(value)
     source_bearing = request.source_count > 0 or bool((request.context or "").strip())
-    contradiction = routing_contains_any(
-        value, _CONTRADICTION_TERMS
-    ) or request.operation == "contradiction"
+    contradiction = (
+        routing_contains_any(value, _CONTRADICTION_TERMS) or request.operation == "contradiction"
+    )
     if not value or (not source_bearing and value in _ROUTING_NOISE):
         route = "ignore"
         reason_code = "noise"
@@ -491,9 +490,7 @@ def routing_decision(
         reason_code = "multi_step"
         score = 0.86
     elif (
-        source_bearing
-        and request.source_count >= 2
-        and query_type in {"relationship", "identity"}
+        source_bearing and request.source_count >= 2 and query_type in {"relationship", "identity"}
     ):
         route = "deep"
         reason_code = "multi_step"
@@ -608,9 +605,7 @@ def bounded_name_spans(text: str) -> list[str]:
             marker = normalized_text(word.group(0))
             if marker not in _NAME_MARKERS:
                 continue
-            if marker in _NISBAH_MARKERS and index > 0 and _is_name_word(
-                words[index - 1].group(0)
-            ):
+            if marker in _NISBAH_MARKERS and index > 0 and _is_name_word(words[index - 1].group(0)):
                 # Something names this nisbah, so it is a parentage connector and
                 # its tail is not a name.
                 continue

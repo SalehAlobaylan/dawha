@@ -147,8 +147,8 @@ const (
 	// The model names both halves of the answer: the carriers are found by the
 	// colour anchor, the names by the ink grouping that runs with or without
 	// carriers.
-	carrierReadingModel         = "colour-text-anchor-v1+contrast-name-groups-v3"
-	previousCarrierReadingModel = "colour-text-anchor-v1+contrast-name-groups-v2"
+	carrierReadingModel         = "colour-text-anchor-v1+contrast-name-groups-v4"
+	previousCarrierReadingModel = "colour-text-anchor-v1+contrast-name-groups-v3"
 	legacyCarrierReadingModel   = "colour-text-anchor-v1+ink-name-groups-v1"
 )
 
@@ -248,7 +248,8 @@ func detectNameCarriersWithPolicy(data []byte, config CarrierLocaliserConfig, im
 				lightLetter[index] = red >= 170 && green >= 150 && blue < 120 && red >= green*9/10
 				greenBackground[index] = green*10 > red*11 && green*10 > blue*12
 			}
-			ink[index] = luminance < config.InkThreshold
+			warmBark := improved && red-blue >= 22 && red > green+8
+			ink[index] = luminance < config.InkThreshold && !warmBark
 		}
 	}
 	// Some charts print light yellow names on coloured leaves. Dark-only thresholding

@@ -27,6 +27,7 @@ import { Link } from "@tanstack/react-router";
 import { ApiError } from "../lib/api";
 import type { SuggestionCropGeometry } from "../lib/api";
 import { SourceSpotMarker } from "./SourceSpotMarker";
+import { TriageLaneBadge } from "./TriageLaneBadge";
 import {
   decideSourceTreeSuggestion,
   fetchNameJudgeConfig,
@@ -35,6 +36,7 @@ import {
   fetchLocalNameReadings,
   fetchLatestLocalRereadRun,
   fetchNameReadingRun,
+  readSourceTreeSuggestions,
   rereadSourceSuggestionLocally,
   fetchSourcePagePreview,
   fetchSourceSuggestionAccuracy,
@@ -59,6 +61,7 @@ import {
  type CountedFileName,
 } from "../lib/arabicNames";
 import { buildCandidateSnapshot, buildPreparedCandidateSnapshot, matchSnapshotCandidate } from "../lib/nameReviewEvidence";
+import { suggestionTriageLane } from "../lib/triage";
 import {
   buildJudgeEvidence,
   judgeCandidateSignature,
@@ -92,7 +95,7 @@ interface SourceSuggestionReviewProps {
   initialQueueMode?: "pending" | "deferred" | "history";
 }
 
-type QueueFilter = "all" | "unreadable" | "uncertain" | "page";
+type QueueFilter = "all" | "readable" | "unreadable" | "uncertain" | "page";
 type QueueMode = "pending" | "deferred" | "history";
 type CropState = "idle" | "loading" | "ready" | "error";
 type PercentRegion = { x: number; y: number; width: number; height: number };
@@ -144,6 +147,7 @@ interface JudgeErrorState {
 
 const FILTER_LABELS: Array<{ value: QueueFilter; label: string }> = [
   { value: "all", label: "الكل" },
+  { value: "readable", label: "مقروءة آلياً" },
   { value: "unreadable", label: "بلا قراءة" },
   { value: "uncertain", label: "ثقة منخفضة" },
   { value: "page", label: "هذه الصفحة" },
@@ -536,6 +540,8 @@ export function SourceSuggestionReview({ fileId, sourceTitle, onClose, onContinu
 
   const filtered = useMemo(() => {
     switch (filter) {
+      case "readable":
+        return suggestions.filter((suggestion) => Boolean(suggestion.suggestedTextAr.trim()));
       case "unreadable":
         return suggestions.filter((suggestion) => !suggestion.suggestedTextAr.trim());
       case "uncertain":
@@ -1228,7 +1234,9 @@ export function SourceSuggestionReview({ fileId, sourceTitle, onClose, onContinu
   const confidenceLevel = confidencePercent >= 80 ? "high" : confidencePercent >= 45 ? "medium" : "low";
   const pagePosition = current ? Math.max(1, pages.indexOf(current.pageNumber) + 1) : 0;
   const cropFitScale = cropNaturalSize.width > 0 && cropNaturalSize.height > 0 && cropViewportSize.width > 0 && cropViewportSize.height > 0
-    ? Math.min(1, cropViewportSize.width / cropNaturalSize.width, cropViewportSize.height / cropNaturalSize.height)
+    ? (Math.max(cropNaturalSize.width, cropNaturalSize.height) < 60
+      ? Math.min(5, Math.max(1, (cropViewportSize.width * 0.65) / cropNaturalSize.width), Math.max(1, (cropViewportSize.height * 0.65) / cropNaturalSize.height))
+      : Math.min(1, cropViewportSize.width / cropNaturalSize.width, cropViewportSize.height / cropNaturalSize.height))
     : 1;
   const cropScale = zoom ?? cropFitScale;
   const cropDisplayWidth = cropNaturalSize.width > 0
@@ -1252,6 +1260,34 @@ export function SourceSuggestionReview({ fileId, sourceTitle, onClose, onContinu
     viewport.scrollTop += bounds.top + y * bounds.height - view.top - viewport.clientHeight / 2;
   }, [cropScale, cropFitsViewport, cropGeometry, cropNaturalSize, cropViewportSize]);
 
+  const [autoReading, setAutoReading] = useState(false);
+
+  const runAutomatedChartRead = async () => {
+    if (autoReading) return;
+    setAutoReading(true);
+    setMessage("جارٍ تشغيل القراءة الآلية للمشجر…");
+    try {
+      const started = await readSourceTreeSuggestions(fileId);
+      let latest = started;
+      for (let attempt = 0; attempt < 30 && (latest.status === "queued" || latest.status === "running"); attempt++) {
+        await new Promise((resolve) => window.setTimeout(resolve, 1500));
+        latest = await fetchNameReadingRun(latest.id);
+      }
+      await reload();
+      setMessage(
+        latest.status === "succeeded"
+          ? `اكتملت القراءة الآلية (${latest.named} مقروء · ${latest.unreadable} غير واضح).`
+          : latest.status === "partial"
+            ? `اكتملت القراءة الآلية جزئياً (${latest.named} مقروء · ${latest.manualReview} للمراجعة اليدوية).`
+            : "تم إرسال طلب القراءة الآلية؛ حدّث القائمة لمتابعة التقدّم.",
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "تعذّر تشغيل القراءة الآلية للمشجر.");
+    } finally {
+      setAutoReading(false);
+    }
+  };
+
   return (
     <div className="name-bench-backdrop" role="presentation" onClick={onClose}>
       <section
@@ -1270,6 +1306,16 @@ export function SourceSuggestionReview({ fileId, sourceTitle, onClose, onContinu
             <p>اقرأ الاسم من الأصل، واختر أو اكتب. قرارك هو السجل، وقراءة الآلة تبقى بجانبه.</p>
           </div>
           <div className="name-bench-head-side">
+            <button
+              className="name-bench-auto-read"
+              type="button"
+              disabled={autoReading}
+              onClick={() => void runAutomatedChartRead()}
+              title="تشغيل القراءة الآلية وتصنيف المسارات لهذا المشجر"
+            >
+              {autoReading ? <Loader2 size={15} className="name-bench-spin" /> : <Sparkles size={15} />}
+              {autoReading ? "جارٍ القراءة الآلية…" : "قراءة آلية للمشجر"}
+            </button>
             {onContinue ? <button className="secondary-button" type="button" onClick={onContinue}>الوصلات والشجرة</button> : null}
             <div className="name-bench-stats" aria-label="حالة المراجعة">
               <div>
@@ -1535,6 +1581,7 @@ export function SourceSuggestionReview({ fileId, sourceTitle, onClose, onContinu
                     </figure>
                     <div className="name-bench-reading">
                       <span className="name-bench-kicker">ما قرأته الآلة</span>
+                      <TriageLaneBadge lane={suggestionTriageLane(current)} />
                       <strong>{preparingReview ? "نجهّز مساحة القراءة…" : current.suggestedTextAr || "لم تقرأ اسماً هنا"}</strong>
                       {current.readingMethod?.includes("tesseract") ? <small>{current.viewCount} {current.viewCount === 1 ? "قراءة محلية تجريبية" : "قراءات محلية تجريبية"} · تحتاج مراجعتك من المصدر</small> : <div className="name-bench-confidence">
                         <div className="name-bench-confidence-track">
@@ -2200,11 +2247,13 @@ function readerAssistance(
       actionLabel: "راجع البدائل",
     };
   }
-  if (latest.outcome === "unreadable") {
+  if (latest.outcome === "unreadable" || latest.outcome === "manual_review" || !latest.textAr?.trim()) {
     return {
       tone: "caution",
       title: "لم يُستخرج نص واضح",
-      detail: "القارئ المحلي لم يجد نصاً موثوقاً. اكتب الاسم من الصورة.",
+      detail: latest.qualityReason === "insufficient_source_pixels"
+        ? "دقة القصاصة في المصدر منخفضة جداً للقراءة الآلية. اكتب الاسم من الصورة أو ارفع نسخة أوضح."
+        : "القارئ لم يجد نصاً موثوقاً هنا. اكتب الاسم من الصورة.",
       action: "input",
       actionLabel: "أدخل الاسم",
     };
@@ -2319,6 +2368,7 @@ function nextSuggestionID(suggestions: SourceTreeSuggestion[], currentID: string
 
 function countForFilter(suggestions: SourceTreeSuggestion[], filter: QueueFilter, activePage: number | null): number {
   switch (filter) {
+    case "readable": return suggestions.filter((suggestion) => Boolean(suggestion.suggestedTextAr.trim())).length;
     case "unreadable": return suggestions.filter((suggestion) => !suggestion.suggestedTextAr.trim()).length;
     case "uncertain": return suggestions.filter((suggestion) => suggestion.confidence < 0.5).length;
     case "page": return activePage === null ? suggestions.length : suggestions.filter((suggestion) => suggestion.pageNumber === activePage).length;
@@ -2441,11 +2491,32 @@ function LocalNameReadingTool({ suggestionId, available, unavailableReason, onRe
   {readings.length > 0 ? <details className="name-bench-suggestions"><summary>مقارنة القراءات المحلية المحفوظة</summary>
    <small>اختلاف القراءات ودرجات الأداة لا يثبت صحة اسم.</small>
    {readings.slice(0, 3).map((reading, index) => <div key={index}>
-    <small>{reading.readerVersion} · {reading.outcome === "reading_unavailable" ? "القارئ غير متاح" : reading.outcome === "manual_review" ? "يحتاج فحص المصدر يدوياً" : reading.outcome === "unreadable" ? "لم يُستخرج نص" : "نص آلي يحتاج مراجعتك"}{reading.quality.clipped ? " · القصاصة تلامس حافة المصدر" : ""}</small>
-    <small>الجودة: ارتفاع الاسم {reading.quality.nameHeightPx} بكسل · تباين {(reading.quality.contrast ?? 0).toFixed(2)}{reading.quality.reason ? ` · ${reading.quality.reason}` : ""}</small>
+    <small>{formatReaderLabel(reading.readerVersion)} · {reading.outcome === "reading_unavailable" ? "القارئ غير متاح" : reading.outcome === "manual_review" ? "يحتاج فحص المصدر يدوياً" : reading.outcome === "unreadable" ? "لم يُستخرج نص" : "نص آلي يحتاج مراجعتك"}{reading.quality.clipped ? " · القصاصة تلامس حافة المصدر" : ""}</small>
+    <small>الجودة: ارتفاع الاسم {reading.quality.nameHeightPx} بكسل · تباين {(reading.quality.contrast ?? 0).toFixed(2)}{reading.quality.reason ? ` · ${formatQualityReason(reading.quality.reason)}` : ""}</small>
     {reading.variants.map((variant) => <p key={variant.variant}><span>{variant.variant}</span> · <span dir="rtl">{variant.rawText || "لا نص"}</span>{variant.engineScore !== undefined ? <small> · درجة الأداة الخام {variant.engineScore.toFixed(3)}</small> : null}</p>)}
     {reading.alternatives?.length ? <p><small>بدائل مقترحة: <span dir="rtl">{reading.alternatives.join("، ")}</span></small></p> : null}
    </div>)}
   </details> : null}
  </>;
+}
+
+function formatReaderLabel(version: string): string {
+  if (!version) return "قراءة آلية";
+  if (version.startsWith("local-tesseract")) return "القارئ المحلي (Tesseract)";
+  if (version.startsWith("deepseek")) return "الذكاء الاصطناعي (DeepSeek Vision)";
+  if (version.startsWith("gemini")) return "الذكاء الاصطناعي (Gemini Vision)";
+  if (version.startsWith("gpt-4o") || version.startsWith("openai")) return "الذكاء الاصطناعي (GPT-4o)";
+  return version.split("+")[0];
+}
+
+function formatQualityReason(reason: string): string {
+  switch (reason) {
+    case "insufficient_source_pixels": return "دقة المصدر منخفضة جداً";
+    case "low_source_contrast": return "تباين ضعيف في الصورة";
+    case "arabic_reader_unavailable": return "القارئ العربي غير متاح";
+    case "crop_budget_exhausted": return "انتهت مهلة قراءة القصاصة";
+    case "disabled_by_policy": return "القراءة الخارجية معطلة بالسياسة";
+    case "invalid_crop_image": return "تعذّر تجهيز القصاصة";
+    default: return reason;
+  }
 }

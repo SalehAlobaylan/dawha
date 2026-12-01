@@ -35,6 +35,9 @@ METRIC_KEYS = (
     "name_detection_recall",
     "unreadable_label_detection_recall",
     "partial_label_detection_recall",
+    # Plan 037 §5: of the nodes the pipeline placed in the auto-verified lane,
+    # how many are exactly right against gold. Informational for bulk-approve.
+    "lane1_precision",
     "branch_precision",
     "branch_recall",
     "connector_precision",
@@ -350,6 +353,23 @@ def document_counts(gold: dict[str, Any], predicted: dict[str, Any]) -> dict[str
     search_ids = set(search_by_gold)
     detection_correct = len(detected_ids)
     exact_correct = len(exact_ids)
+
+    # Lane-1 precision (plan 037 §5): of the nodes the pipeline placed in the
+    # auto-verified lane, how many are exactly right against gold. This is the
+    # number that gates bulk-approve: it is informational here, and a run can
+    # only ENABLE Lane 1 above 0.98 on the held-out set.
+    lane_one_total = 0
+    lane_one_correct = 0
+    for local_id, node in predicted_nodes.items():
+        if str(node.get("lane", "")) != "auto_verified":
+            continue
+        reference_id = detection_mapping.get(local_id)
+        if reference_id is None or reference_id not in readable_gold:
+            continue
+        lane_one_total += 1
+        if local_id in exact_mapping:
+            lane_one_correct += 1
+
     abstentions = sum(
         1 for reference_id in readable_gold & detected_ids
         if any(predicted_nodes[local_id].get("status") in {"unreadable", "abstained"} or not str(predicted_nodes[local_id].get("name_ar", "")).strip() for local_id in localized_by_gold[reference_id])
@@ -416,6 +436,7 @@ def document_counts(gold: dict[str, Any], predicted: dict[str, Any]) -> dict[str
         "name_detection_recall": {"correct": detection_correct, "total": len(gold_nodes)},
         "unreadable_label_detection_recall": {"correct": len(detected_ids & unreadable_gold), "total": len(unreadable_gold)},
         "partial_label_detection_recall": {"correct": len(detected_ids & partial_gold), "total": len(partial_gold)},
+        "lane1_precision": {"correct": lane_one_correct, "total": lane_one_total},
         "branch_precision": {"correct": len(branch_detected), "total": len(predicted_branches)},
         "branch_recall": {"correct": len(branch_detected), "total": len(gold_branches)},
         "connector_precision": {"correct": len(connector_detected), "total": len(predicted_connectors)},

@@ -9,7 +9,36 @@ import (
 	"sort"
 )
 
-const MaxLineCandidates = 1000
+// The candidate cap (plan 037, Stage 4). The old fixed cap of 1000 TRUNCATED
+// the sorted span list, and the sort was by (fixed coordinate, start) — which
+// kept the top-left of the page and discarded ~89% of photographic-tree
+// segments before they were ever used. Raises + re-selection rule below.
+const MaxLineCandidates = 20000
+
+// selectLineCandidates keeps the LONGEST spans rather than the top-leftmost
+// ones: connectors are long strokes, scan noise is short. Selection is by
+// length descending with a deterministic tiebreak, so a re-run is identical
+// and a photographic tree stops losing 89% of its segments to a cap that
+// favoured the top-left.
+func selectLineCandidates(spans []runSpan, limit int) []runSpan {
+	if len(spans) <= limit {
+		return spans
+	}
+	sorted := make([]runSpan, len(spans))
+	copy(sorted, spans)
+	sort.SliceStable(sorted, func(i, j int) bool {
+		leftLength := sorted[i].end - sorted[i].start
+		rightLength := sorted[j].end - sorted[j].start
+		if leftLength != rightLength {
+			return leftLength > rightLength
+		}
+		if sorted[i].fixed != sorted[j].fixed {
+			return sorted[i].fixed < sorted[j].fixed
+		}
+		return sorted[i].start < sorted[j].start
+	})
+	return sorted[:limit]
+}
 
 type runSpan struct {
 	start, end, fixed int
@@ -43,15 +72,16 @@ func detectOrthogonalLineSegments(data []byte) ([]PageRegion, error) {
 	vertical := collectRuns(ink, width, height, false, minVertical)
 	spans := mergeRuns(horizontal, 4)
 	spans = append(spans, mergeRuns(vertical, 4)...)
+	// Short strokes (< 1.2 × the page's median stroke length below) are scan
+	// noise and are filtered BEFORE the cap, per the plan's Stage-4 rule.
+	spans = filterShortStrokes(spans)
+	spans = selectLineCandidates(spans, MaxLineCandidates)
 	sort.Slice(spans, func(i, j int) bool {
 		if spans[i].fixed == spans[j].fixed {
 			return spans[i].start < spans[j].start
 		}
 		return spans[i].fixed < spans[j].fixed
 	})
-	if len(spans) > MaxLineCandidates {
-		spans = spans[:MaxLineCandidates]
-	}
 	regions := make([]PageRegion, 0, len(spans))
 	for _, span := range spans {
 		if span.end-span.start < 1 {
@@ -67,6 +97,32 @@ func detectOrthogonalLineSegments(data []byte) ([]PageRegion, error) {
 		}
 	}
 	return regions, nil
+}
+
+// filterShortStrokes drops spans shorter than 1.2 × the median span length,
+// the plan's Stage-4 noise rule. The median is over DETECTED spans, so the
+// rule adapts per page.
+func filterShortStrokes(spans []runSpan) []runSpan {
+	if len(spans) < 4 {
+		return spans
+	}
+	lengths := make([]int, 0, len(spans))
+	for _, span := range spans {
+		lengths = append(lengths, span.end-span.start)
+	}
+	sort.Ints(lengths)
+	median := lengths[len(lengths)/2]
+	threshold := int(float64(median) * 1.2)
+	kept := make([]runSpan, 0, len(spans))
+	for _, span := range spans {
+		if span.end-span.start >= threshold {
+			kept = append(kept, span)
+		}
+	}
+	if len(kept) < 4 {
+		return spans
+	}
+	return kept
 }
 
 func collectRuns(pixels []bool, width, height int, horizontal bool, minimum int) []runSpan {

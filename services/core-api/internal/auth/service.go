@@ -140,7 +140,10 @@ func (s *Service) Login(ctx context.Context, email, password string) (User, stri
 // QuickSignIn provisions the one ordinary reviewer account used by the local
 // development shortcut. The router only exposes this operation when the
 // development flag is on, and the HTTP handler accepts loopback requests only.
-// This account deliberately receives no platform role beyond registered.
+// This account deliberately receives no platform role beyond registered, and
+// any role granted to it by hand is removed on every sign-in, so the shortcut
+// keeps working instead of refusing (the same policy migration 0050 applied
+// once, applied on every use).
 func (s *Service) QuickSignIn(ctx context.Context) (User, string, error) {
 	if s == nil || s.Pool == nil {
 		return User{}, "", ErrDatabaseUnavailable
@@ -164,6 +167,14 @@ func (s *Service) QuickSignIn(ctx context.Context) (User, string, error) {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return User{}, "", ErrQuickSignInUnsafe
 		}
+		return User{}, "", err
+	}
+
+	// The account must be a plain registered user. Remove anything a developer
+	// granted by hand in the same transaction that provisions the account, so a
+	// stray moderator or admin grant can never turn the short-cut into an
+	// elevated sign-in and the button never has to report the account unusable.
+	if _, err := tx.Exec(ctx, `DELETE FROM user_roles WHERE user_id = $1 AND role <> 'registered'`, user.ID); err != nil {
 		return User{}, "", err
 	}
 

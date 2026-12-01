@@ -13517,6 +13517,43 @@ a {
   flex: 0 0 auto;
 }
 
+.name-bench-head-side .secondary-button {
+  background: rgba(251, 243, 228, .12);
+  border-color: rgba(244, 232, 209, .38);
+  color: #fbf3e4;
+  font-weight: 500;
+}
+
+.name-bench-head-side .secondary-button:hover:not(:disabled) {
+  background: rgba(251, 243, 228, .22);
+  border-color: rgba(244, 232, 209, .65);
+  color: #fff;
+}
+
+.name-bench-auto-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border: 1px solid rgba(212, 168, 92, .65);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #b88438, #9c6c28);
+  color: #fffdf8;
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.name-bench-auto-read:hover:not(:disabled) {
+  background: linear-gradient(180deg, #c69142, #a8752e);
+}
+
+.name-bench-auto-read:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
 .name-bench-stats {
   display: flex;
   align-items: stretch;

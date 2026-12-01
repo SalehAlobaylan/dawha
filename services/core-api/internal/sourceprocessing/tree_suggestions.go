@@ -152,6 +152,10 @@ type SuggestionView struct {
 	ReviewRevision       int      `json:"reviewRevision"`
 	GeometryRevision     int      `json:"geometryRevision"`
 	Superseded           bool     `json:"superseded"`
+	// TriageLane is the pipeline's derived lane (plan 037): '' until the
+	// triage stage runs; the queue UI groups by it and decides nothing.
+	TriageLane string          `json:"triageLane,omitempty"`
+	Triage     json.RawMessage `json:"triage,omitempty"`
 }
 
 // Region is a normalised rectangle on a page.
@@ -339,7 +343,8 @@ func (s *Service) ListSuggestions(ctx context.Context, sourceFileID string, acto
 		       COALESCE(sg.decided_at::text, ''),
 		       COALESCE(sg.decision_note_ar, ''),
 		       COALESCE(sg.source_page_evidence_id::text, ''),
-		       sg.review_revision, sg.geometry_revision, sg.superseded_at IS NOT NULL
+		       sg.review_revision, sg.geometry_revision, sg.superseded_at IS NOT NULL,
+		       COALESCE(sg.triage_lane, ''), COALESCE(sg.triage, '{}'::jsonb)
 		FROM source_tree_suggestions sg
 		WHERE sg.source_file_id = $1 AND sg.status = ANY($2) AND NOT sg.localisation_pending
 	`
@@ -362,7 +367,8 @@ func (s *Service) ListSuggestions(ctx context.Context, sourceFileID string, acto
 		if err := rows.Scan(&view.ID, &view.OccurrenceID, &view.PageNumber, &view.Kind,
 			&view.SuggestedTextAR, &view.DecidedTextAR, &regionBytes, &alternativesBytes, &view.Confidence, &view.ViewCount,
 			&view.ReadingMethod, &view.ReadingModel, &view.Status, &view.DecidedBy, &view.DecidedAt,
-			&view.DecisionNoteAR, &view.SourcePageEvidenceID, &view.ReviewRevision, &view.GeometryRevision, &view.Superseded); err != nil {
+			&view.DecisionNoteAR, &view.SourcePageEvidenceID, &view.ReviewRevision, &view.GeometryRevision, &view.Superseded,
+			&view.TriageLane, &view.Triage); err != nil {
 			return nil, err
 		}
 		if len(regionBytes) > 0 {

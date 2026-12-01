@@ -372,6 +372,9 @@ CANDIDATE_SCHEMA: dict[str, Any] = {
 
 
 class DeepSeekChartVision:
+    provider_name = "deepseek"
+    model_name = MODEL
+
     def __init__(
         self, api_key: str, *, transport: httpx.AsyncBaseTransport | None = None,
         enabled: bool = True,
@@ -407,6 +410,35 @@ class DeepSeekChartVision:
         elif schema is CANDIDATE_SCHEMA:
             example = json.dumps(
                 {"candidates": ["محمد", "أحمد"]},
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        elif "edges" in schema.get("properties", {}):
+            example = json.dumps(
+                {
+                    "edges": [{"parent_badge": 1, "child_badge": 2, "uncertain": False}],
+                    "notes_ar": "",
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        elif (
+            "readings" in schema.get("properties", {})
+            and "cell_id"
+            in schema["properties"]["readings"].get("items", {}).get("properties", {})
+        ):
+            example = json.dumps(
+                {
+                    "readings": [
+                        {
+                            "cell_id": "01",
+                            "status": "readable",
+                            "text_ar": "الاسم الظاهر",
+                            "alternatives": [],
+                            "uncertain_spans": [],
+                        }
+                    ]
+                },
                 ensure_ascii=False,
                 separators=(",", ":"),
             )
@@ -619,6 +651,85 @@ class DeepSeekChartVision:
             ) from error
         except Exception:
             raise HTTPException(status_code=422, detail="vision_candidates_invalid:unknown")
+
+    async def read_sheet(self, image: bytes, layout: Any) -> Any:
+        from app.vision_providers.base import ReadSheetResponse
+        from app.vision_providers.gemini import _sheet_prompt
+
+        sheet_schema: dict[str, Any] = {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "readings": {
+                    "type": "array",
+                    "maxItems": 24,
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "cell_id": {"type": "string"},
+                            "status": {"type": "string", "enum": ["readable", "partial", "unreadable"]},
+                            "text_ar": {"type": "string", "maxLength": 200},
+                            "alternatives": {
+                                "type": "array",
+                                "maxItems": 5,
+                                "items": {"type": "string", "maxLength": 200},
+                            },
+                            "uncertain_spans": {
+                                "type": "array",
+                                "maxItems": 20,
+                                "items": {"type": "string", "maxLength": 200},
+                            },
+                        },
+                        "required": ["cell_id", "status", "text_ar", "alternatives", "uncertain_spans"],
+                    },
+                }
+            },
+            "required": ["readings"],
+        }
+        scope = "sheet:" + hashlib.sha256(image).hexdigest()
+        raw = await self._interact(_sheet_prompt(layout), [image], sheet_schema, READ_MAX_OUTPUT_TOKENS, scope)
+        try:
+            return ReadSheetResponse.model_validate_json(raw)
+        except ValidationError as error:
+            raise HTTPException(
+                status_code=422, detail=_validation_detail("vision_sheet_invalid", error)
+            ) from error
+
+    async def connect_branch(self, image: bytes, nodes: list[Any]) -> Any:
+        from app.vision_providers.base import ConnectBranchResponse
+        from app.vision_providers.gemini import _branch_prompt
+
+        branch_schema: dict[str, Any] = {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "edges": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "parent_badge": {"type": "integer"},
+                            "child_badge": {"type": "integer"},
+                            "uncertain": {"type": "boolean"},
+                        },
+                        "required": ["parent_badge", "child_badge", "uncertain"],
+                    },
+                },
+                "notes_ar": {"type": "string", "maxLength": 500},
+            },
+            "required": ["edges", "notes_ar"],
+        }
+        scope = "branch:" + hashlib.sha256(image).hexdigest()
+        raw = await self._interact(_branch_prompt(nodes), [image], branch_schema, READ_MAX_OUTPUT_TOKENS, scope)
+        try:
+            return ConnectBranchResponse.model_validate_json(raw)
+        except ValidationError as error:
+            raise HTTPException(
+                status_code=422, detail=_validation_detail("vision_branch_invalid", error)
+            ) from error
 
 
 def create_chart_vision_router(model: ChartVisionModel) -> APIRouter:

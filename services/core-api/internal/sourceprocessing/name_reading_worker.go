@@ -136,7 +136,9 @@ func (s *Service) ProcessNameReading(parent context.Context, claim Claim) (retur
 	if run.Status == "succeeded" || run.Status == "cancelled" || (run.Status == "partial" && run.Stage == "complete") {
 		return nil
 	}
-	if run.Config.Renderer != NameRendererVersion || run.Config.Geometry != NameGeometryVersion || run.Config.ReaderAlgorithm != LocalCropReaderVersion || run.Config.Reader != fullNameReaderVersion(run.Config) || run.Config.Privacy != "local_only" || run.Config.Preprocessing != NamePreprocessingVersion {
+	validLocal := run.Config.ReaderAlgorithm == LocalCropReaderVersion && run.Config.Privacy == "local_only"
+	validHosted := run.Config.ReaderAlgorithm == ChartVisionModel && run.Config.Privacy == "hosted_approved"
+	if run.Config.Renderer != NameRendererVersion || run.Config.Geometry != NameGeometryVersion || (!validLocal && !validHosted) || run.Config.Reader != fullNameReaderVersion(run.Config) || run.Config.Preprocessing != NamePreprocessingVersion {
 		return ErrValidation
 	}
 	defer func() {
@@ -157,6 +159,13 @@ func (s *Service) ProcessNameReading(parent context.Context, claim Claim) (retur
 	}
 	source, err := s.nameSource(ctx, run, 1)
 	if err != nil {
+		return err
+	}
+	if err = s.runPipelineStage(ctx, work, run, PipelineStagePreflight, func(tx pgx.Tx) error {
+		// The local render pipeline has no separate hosted probe; its
+		// preflight checkpoint records the frame geometry it validated.
+		return nil
+	}); err != nil {
 		return err
 	}
 	if run.SuggestionID != "" {
@@ -229,6 +238,11 @@ func (s *Service) ProcessNameReading(parent context.Context, claim Claim) (retur
 		work.page.Close()
 		work.page = nil
 	}
+	if err = s.runPipelineStage(ctx, work, run, PipelineStageLocalise, func(tx pgx.Tx) error {
+		return nil
+	}); err != nil {
+		return err
+	}
 	if err = s.publishNameLocalisation(ctx, work, run); err != nil {
 		return err
 	}
@@ -244,62 +258,88 @@ func (s *Service) ProcessNameReading(parent context.Context, claim Claim) (retur
 	}
 	currentConfig := s.nameReadingConfig(ctx)
 	currentCapabilities := s.ReadingConfiguration(ctx)
-	canRead := run.Config.Mode == "local" && currentConfig.Reader == run.Config.Reader && currentCapabilities.LocalReader.Ready
+	canReadLocal := run.Config.Mode == "local" && currentConfig.Reader == run.Config.Reader && currentCapabilities.LocalReader.Ready
+	sheetProvider := sheetCapableProvider(s.ChartVision)
+	canReadHostedSheets := run.Config.Mode == "hosted" && s.readingSettings().Mode == "hosted" && sheetProvider != nil
 	reader := s.LocalCropReader
 	if reader == nil {
 		local := NewLocalCropReader()
 		local.Budget = time.Duration(run.Config.CropBudgetMS) * time.Millisecond
 		reader = local
 	}
-	for _, unit := range units {
-		if err = ctx.Err(); err != nil {
+	if err = s.runPipelineStage(ctx, work, run, PipelineStageReadT1, func(tx pgx.Tx) error {
+		return nil
+	}); err != nil {
+		return err
+	}
+	if canReadHostedSheets && len(units) > 0 {
+		if err = s.runHostedSheetReading(ctx, work, run, units, sheetProvider); err != nil {
 			return err
 		}
-		frame, err := s.frameByID(ctx, unit.FrameID)
-		if err != nil {
-			return err
-		}
-		if !nameFrameMatchesRun(run, frame) {
-			return ErrValidation
-		}
-		source, err = s.nameSource(ctx, run, frame.Page)
-		if err != nil {
-			return err
-		}
-		source.region = unit.Payload.Region
-		started := time.Now()
-		quality := CropObservations{NameHeight: int(source.region.Height*float64(frame.Height) + .5), Clipped: source.region.X <= 0 || source.region.Y <= 0 || source.region.X+source.region.Width >= 1 || source.region.Y+source.region.Height >= 1}
-		artifact := preparedNameCrop{Frame: frame, Fingerprint: artifactFingerprint(source, frame), Quality: quality}
-		reading := LocalCropReading{Outcome: "reading_unavailable", Alternatives: []string{}, Variants: []LocalVariantReading{}, Quality: quality}
-		if canRead {
-			var cropErr error
-			artifact, cropErr = s.prepareNameCrop(ctx, source, nil, work)
-			if cropErr != nil {
-				_ = s.failNameUnit(ctx, work, unit.ID, nameRunErrorCode(cropErr), time.Since(started))
-				return cropErr
+	} else {
+		for _, unit := range units {
+			if err = ctx.Err(); err != nil {
+				return err
 			}
-			reading, err = reader.ReadCrop(ctx, artifact.Crop.TightPNG, artifact.Quality)
+			frame, err := s.frameByID(ctx, unit.FrameID)
 			if err != nil {
-				if ctx.Err() != nil {
-					return ctx.Err()
+				return err
+			}
+			if !nameFrameMatchesRun(run, frame) {
+				return ErrValidation
+			}
+			source, err = s.nameSource(ctx, run, frame.Page)
+			if err != nil {
+				return err
+			}
+			source.region = unit.Payload.Region
+			started := time.Now()
+			quality := CropObservations{NameHeight: int(source.region.Height*float64(frame.Height) + .5), Clipped: source.region.X <= 0 || source.region.Y <= 0 || source.region.X+source.region.Width >= 1 || source.region.Y+source.region.Height >= 1}
+			artifact := preparedNameCrop{Frame: frame, Fingerprint: artifactFingerprint(source, frame), Quality: quality}
+			reading := LocalCropReading{Outcome: "reading_unavailable", Alternatives: []string{}, Variants: []LocalVariantReading{}, Quality: quality}
+			if canReadLocal {
+				var cropErr error
+				artifact, cropErr = s.prepareNameCrop(ctx, source, nil, work)
+				if cropErr != nil {
+					_ = s.failNameUnit(ctx, work, unit.ID, nameRunErrorCode(cropErr), time.Since(started))
+					return cropErr
 				}
-				reading.Outcome = "reading_unavailable"
-				reading.Quality.Reason = nameRunErrorCode(err)
-			}
-		} else {
-			reading.Quality.Reason = "reader_unavailable"
-			if run.Config.Mode != "local" || s.readingSettings().Mode != "local" {
-				reading.Quality.Reason = "disabled_by_policy"
-			} else if currentConfig.Reader != run.Config.Reader {
-				reading.Quality.Reason = "reader_configuration_changed"
+				reading, err = reader.ReadCrop(ctx, artifact.Crop.TightPNG, artifact.Quality)
+				if err != nil {
+					if ctx.Err() != nil {
+						return ctx.Err()
+					}
+					reading.Outcome = "reading_unavailable"
+					reading.Quality.Reason = nameRunErrorCode(err)
+				}
 			} else {
-				reading.Quality.Reason = currentCapabilities.LocalReader.Reason
+				reading.Quality.Reason = "reader_unavailable"
+				if run.Config.Mode != "local" || s.readingSettings().Mode != "local" {
+					reading.Quality.Reason = "disabled_by_policy"
+				} else if currentConfig.Reader != run.Config.Reader {
+					reading.Quality.Reason = "reader_configuration_changed"
+				} else {
+					reading.Quality.Reason = currentCapabilities.LocalReader.Reason
+				}
+			}
+
+			if err = s.persistLocalNameReading(ctx, work, run, unit, artifact, reading, time.Since(started)); err != nil {
+				return err
 			}
 		}
-
-		if err = s.persistLocalNameReading(ctx, work, run, unit, artifact, reading, time.Since(started)); err != nil {
-			return err
-		}
+	}
+	// Structure recovery is an automated-edge stage: the local-only reader
+	// produces no edges, so the checkpoint is marked skipped rather than
+	// pretending the stage ran. Triage derives and persists the lanes.
+	if err = s.nameTransaction(ctx, work, func(tx pgx.Tx) error {
+		return markPipelineStage(ctx, tx, run.ID, PipelineStageStructure, func(state *PipelineStageState) {
+			state.Status = "skipped"
+		})
+	}); err != nil {
+		return err
+	}
+	if err = s.applyNameRunTriage(ctx, work, run); err != nil {
+		return err
 	}
 	return s.nameTransaction(ctx, work, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE source_name_reading_runs SET status=CASE WHEN EXISTS(SELECT 1 FROM source_name_reading_units WHERE run_id=$1 AND status<>'succeeded') THEN 'partial' ELSE 'succeeded' END,stage='complete',updated_at=now() WHERE id=$1`, run.ID)
@@ -533,7 +573,15 @@ func (s *Service) persistLocalNameReading(ctx context.Context, work *nameReading
 		}
 
 		if reading.Outcome != "reading_unavailable" {
-			if _, err = tx.Exec(ctx, `UPDATE source_tree_suggestions SET suggested_text_ar=$2,alternatives=$3,confidence=$4,view_count=$5,reading_method='local_tesseract_crop',reading_model=$6,name_reading_run_id=$7,updated_at=now() WHERE id=$1 AND status='suggested' AND superseded_at IS NULL AND (name_reading_run_id=$7 OR reading_method='local_detection')`, unit.SuggestionID, boundCropText(reading.Text), mustJSON(alternatives), reading.Agreement, max(1, len(reading.Variants)), run.Config.Reader, run.ID); err != nil {
+			method := "local_tesseract_crop"
+			if run.Config.Mode == "hosted" {
+				method = "hosted_vision_sheet"
+			}
+			if run.Config.Mode == "hosted" {
+				if _, err = tx.Exec(ctx, `UPDATE source_tree_suggestions SET suggested_text_ar=$2,alternatives=$3,confidence=$4,view_count=$5,reading_method=$6,reading_model=$7,name_reading_run_id=$8,updated_at=now() WHERE id=$1 AND status='suggested' AND superseded_at IS NULL`, unit.SuggestionID, boundCropText(reading.Text), mustJSON(alternatives), reading.Agreement, max(1, len(reading.Variants)), method, run.Config.Reader, run.ID); err != nil {
+					return err
+				}
+			} else if _, err = tx.Exec(ctx, `UPDATE source_tree_suggestions SET suggested_text_ar=$2,alternatives=$3,confidence=$4,view_count=$5,reading_method=$6,reading_model=$7,name_reading_run_id=$8,updated_at=now() WHERE id=$1 AND status='suggested' AND superseded_at IS NULL AND (name_reading_run_id=$8 OR reading_method='local_detection')`, unit.SuggestionID, boundCropText(reading.Text), mustJSON(alternatives), reading.Agreement, max(1, len(reading.Variants)), method, run.Config.Reader, run.ID); err != nil {
 				return err
 			}
 		}

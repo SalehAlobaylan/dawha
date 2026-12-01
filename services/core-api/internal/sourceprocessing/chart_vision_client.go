@@ -212,6 +212,64 @@ func (c *chartVisionHTTPClient) SuggestNames(ctx context.Context, tightPNG []byt
 	return names, nil
 }
 
+// ReadContactSheet is the Tier-1 entrance: ONE composed sheet (crisp cell
+// borders, Latin badges) and its row-major cell ids. The layout rows/columns
+// are recomputed with the same deterministic function the compositor used,
+// so client and server agree on the grid without a second field on the wire.
+func (c *chartVisionHTTPClient) ReadContactSheet(ctx context.Context, sheetPNG []byte, cellIDs []string) ([]ChartNameReading, error) {
+	if len(sheetPNG) == 0 || len(sheetPNG) > 12<<20 || len(cellIDs) == 0 || len(cellIDs) > MaxContactSheetCells {
+		return nil, ErrValidation
+	}
+	layout, err := LayoutContactSheet(len(cellIDs))
+	if err != nil {
+		return nil, err
+	}
+	var response struct {
+		Readings []struct {
+			CellID         string   `json:"cell_id"`
+			Status         string   `json:"status"`
+			TextAR         string   `json:"text_ar"`
+			Alternatives   []string `json:"alternatives"`
+			UncertainSpans []string `json:"uncertain_spans"`
+		} `json:"readings"`
+	}
+	body := map[string]any{
+		"sheet_image_base64": base64.StdEncoding.EncodeToString(sheetPNG),
+		"layout": map[string]any{
+			"rows":     layout.Rows,
+			"columns":  layout.Columns,
+			"cell_ids": cellIDs,
+		},
+	}
+	if err := c.post(ctx, "/v1/vision/chart/read-sheet", body, &response); err != nil {
+		return nil, err
+	}
+	allowed := make(map[string]bool, len(cellIDs))
+	for _, id := range cellIDs {
+		allowed[id] = true
+	}
+	readings := make([]ChartNameReading, 0, len(response.Readings))
+	for _, reading := range response.Readings {
+		if !allowed[reading.CellID] || !validReadingStatus(reading.Status) || len([]rune(reading.TextAR)) > 200 {
+			return nil, ErrChartVisionOutputInvalid
+		}
+		if (reading.Status == "readable" || reading.Status == "partial") && reading.TextAR == "" {
+			return nil, ErrChartVisionOutputInvalid
+		}
+		readings = append(readings, ChartNameReading{
+			OccurrenceID:   reading.CellID,
+			Status:         reading.Status,
+			TextAR:         reading.TextAR,
+			Alternatives:   reading.Alternatives,
+			UncertainSpans: reading.UncertainSpans,
+		})
+	}
+	if len(readings) == 0 {
+		return nil, ErrChartVisionOutputInvalid
+	}
+	return readings, nil
+}
+
 func (c *chartVisionHTTPClient) post(ctx context.Context, path string, input, output any) error {
 	if c == nil || c.baseURL == "" {
 		return ErrChartVisionUnavailable

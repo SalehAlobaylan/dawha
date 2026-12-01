@@ -98,21 +98,31 @@ func (s *Service) nameReadingConfig(ctx context.Context) NameReadingConfig {
 		}
 	}
 	mode := "off"
+	privacy := "local_only"
+	readerAlgo := LocalCropReaderVersion
 	if s.readingSettings().Mode == "local" {
 		mode = "local"
+	} else if s.readingSettings().HostedEnabled {
+		mode = "hosted"
+		privacy = "hosted_approved"
+		readerAlgo = ChartVisionModel
 	}
 	reader := NewLocalCropReader()
 	budget := reader.Budget.Milliseconds()
 	if configured, ok := s.LocalCropReader.(*TesseractCropReader); ok && configured.Budget > 0 {
 		budget = configured.Budget.Milliseconds()
 	}
-	config := NameReadingConfig{ReaderAlgorithm: LocalCropReaderVersion, ArabicDataVersion: status.LocalReader.ArabicDataVersion, Renderer: NameRendererVersion, Geometry: NameGeometryVersion, Localiser: carrierReadingModel, Preprocessing: NamePreprocessingVersion, Reader: LocalCropReaderVersion, Engine: engine, Mode: mode, Privacy: "local_only", CropBudgetMS: budget, LocaliserSettings: DefaultCarrierLocaliserConfig()}
+	config := NameReadingConfig{ReaderAlgorithm: readerAlgo, ArabicDataVersion: status.LocalReader.ArabicDataVersion, Renderer: NameRendererVersion, Geometry: NameGeometryVersion, Localiser: carrierReadingModel, Preprocessing: NamePreprocessingVersion, Reader: readerAlgo, Engine: engine, Mode: mode, Privacy: privacy, CropBudgetMS: budget, LocaliserSettings: DefaultCarrierLocaliserConfig()}
 	config.Reader = fullNameReaderVersion(config)
 	return config
 }
 func fullNameReaderVersion(config NameReadingConfig) string {
-	config.Reader = LocalCropReaderVersion
-	return LocalCropReaderVersion + "+" + hashNameValue(config)[:16]
+	base := config.ReaderAlgorithm
+	if base == "" {
+		base = LocalCropReaderVersion
+	}
+	config.Reader = base
+	return base + "+" + hashNameValue(config)[:16]
 }
 func (s *Service) PrepareNameReading(ctx context.Context, fileID, actorID string) (NameReadingRun, error) {
 	return s.enqueueNameReading(ctx, fileID, actorID, "")
@@ -122,7 +132,7 @@ func (s *Service) RereadSuggestionLocally(ctx context.Context, suggestionID, act
 	if err != nil {
 		return NameReadingRun{}, err
 	}
-	if s.readingSettings().Mode != "local" {
+	if s.readingSettings().Mode != "local" && !s.readingSettings().HostedEnabled {
 		return NameReadingRun{}, ErrCarrierReaderUnavailable
 	}
 	return s.enqueueNameReading(ctx, source.sourceFileID.String(), actorID, suggestionID)
@@ -179,9 +189,19 @@ func (s *Service) enqueueNameReading(ctx context.Context, fileID, actorID, sugge
 		Checksum, Target, Geometry string
 		Config                     NameReadingConfig
 	}{checksum, suggestionID, geometry, config})
-	var existing string
-	err = tx.QueryRow(ctx, `SELECT id::text FROM source_name_reading_runs WHERE source_file_id=$1 AND config_hash=$2 ORDER BY created_at DESC LIMIT 1`, file, fingerprint).Scan(&existing)
+	var existing, existingStatus, existingStage string
+	var existingGen int
+	err = tx.QueryRow(ctx, `SELECT id::text, status, stage, generation FROM source_name_reading_runs WHERE source_file_id=$1 AND config_hash=$2 ORDER BY created_at DESC LIMIT 1`, file, fingerprint).Scan(&existing, &existingStatus, &existingStage, &existingGen)
 	if err == nil {
+		if existingStatus == "failed" || existingStatus == "cancelled" || (existingStatus == "partial" && existingStage != "complete") {
+			nextGen := existingGen + 1
+			if _, err = tx.Exec(ctx, `UPDATE source_name_reading_runs SET generation=$2, cancel_requested=false, error_code='', updated_at=now() WHERE id=$1`, existing, nextGen); err != nil {
+				return NameReadingRun{}, err
+			}
+			if err = s.enqueueNameJob(ctx, tx, existing, nextGen); err != nil {
+				return NameReadingRun{}, err
+			}
+		}
 		if err = tx.Commit(ctx); err != nil {
 			return NameReadingRun{}, err
 		}

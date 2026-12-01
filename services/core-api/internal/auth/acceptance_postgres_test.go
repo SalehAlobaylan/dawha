@@ -197,3 +197,31 @@ func TestQuickSignInCreatesOnlyTheLocalReviewerAccountAndSession(t *testing.T) {
 		t.Fatalf("repeat quick sign-in user = %+v, %v; want stable reviewer %s", secondUser, err, user.ID)
 	}
 }
+
+func TestQuickSignInRemovesARoleGrantedToTheReservedAccountByHand(t *testing.T) {
+	fixture := testsupport.New(t)
+	service := NewService(fixture.Pool())
+
+	user, _, err := service.QuickSignIn(fixture.Ctx())
+	if err != nil {
+		t.Fatalf("first quick sign-in: %v", err)
+	}
+
+	// The mistake migration 0050 warns about: a platform role granted to the
+	// reserved account by hand, but after that migration has already run.
+	fixture.GrantRole(user.ID, "moderator")
+
+	recovered, _, err := service.QuickSignIn(fixture.Ctx())
+	if err != nil {
+		t.Fatalf("quick sign-in after a hand-granted role: %v", err)
+	}
+	if recovered.ID != user.ID {
+		t.Fatalf("recovered user = %s, want the same reserved reviewer %s", recovered.ID, user.ID)
+	}
+	if got := fixture.Count(`SELECT count(*) FROM user_roles WHERE user_id = $1 AND role = 'registered'`, recovered.ID); got != 1 {
+		t.Fatalf("registered role rows = %d, want 1", got)
+	}
+	if got := fixture.Count(`SELECT count(*) FROM user_roles WHERE user_id = $1`, recovered.ID); got != 1 {
+		t.Fatalf("all platform role rows = %d, want only registered after the hand-granted role is removed", got)
+	}
+}

@@ -255,8 +255,10 @@ func (s *Service) SourceReadingCapabilities(ctx context.Context, fileID, actorID
 		return ReadingCapabilities{}, ErrForbidden
 	}
 	var approved bool
-	// Approval is a source-side policy fact, never a provider request field.
-	if err := s.Pool.QueryRow(ctx, `SELECT COALESCE(s.metadata->'hostedChartVisionApproved' = 'true'::jsonb,false) FROM source_files f JOIN sources s ON s.id=f.source_id WHERE f.id=$1`, fileUUID).Scan(&approved); err != nil {
+	// Product decision (docs/ocr-and-import-decision.md §11): when hosted
+	// reading is explicitly enabled, family charts are approved unless a
+	// source explicitly opts out via metadata.hostedChartVisionApproved=false.
+	if err := s.Pool.QueryRow(ctx, `SELECT COALESCE(s.metadata->'hostedChartVisionApproved' <> 'false'::jsonb, true) FROM source_files f JOIN sources s ON s.id=f.source_id WHERE f.id=$1`, fileUUID).Scan(&approved); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ReadingCapabilities{}, ErrNotFound
 		}
