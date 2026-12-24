@@ -17,6 +17,7 @@ from app.name_judge import (
     create_name_judge_router,
     name_judge_images_enabled,
 )
+from app.tile_extractor import create_tile_joint_router
 from app.vision_providers import configured_vision_providers
 
 _DIACRITICS = re.compile(r"[\u064B-\u065F\u0670\u06D6-\u06ED]")
@@ -125,6 +126,7 @@ app = FastAPI(
 )
 app.include_router(create_chart_vision_router(configured_chart_vision()))
 app.include_router(create_chart_pipeline_router(configured_vision_providers()))
+app.include_router(create_tile_joint_router(configured_vision_providers()))
 app.include_router(
     create_name_judge_router(
         configured_name_judge(),

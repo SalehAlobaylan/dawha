@@ -272,6 +272,8 @@ func NewRouter(dependencies Dependencies) http.Handler {
 	mux.HandleFunc("GET /api/v1/source-files/{fileID}/suggestions", sourceProcessingHandler.listSourceSuggestions)
 	mux.HandleFunc("GET /api/v1/source-files/{fileID}/suggestions/accuracy", sourceProcessingHandler.sourceSuggestionAccuracy)
 	mux.HandleFunc("POST /api/v1/source-files/{fileID}/suggestions/read", sourceProcessingHandler.readSourceSuggestions)
+	// Plan 039: Universal dawha-tree-bundle.v1 importer.
+	mux.HandleFunc("POST /api/v1/source-files/{fileID}/import-tree-bundle", sourceProcessingHandler.importTreeBundle)
 	mux.HandleFunc("POST /api/v1/source-tree-suggestions/{suggestionID}/decision", sourceProcessingHandler.decideSourceSuggestion)
 	mux.HandleFunc("GET /api/v1/source-tree-suggestions/{suggestionID}/crop", sourceProcessingHandler.sourceSuggestionCrop)
 	mux.HandleFunc("POST /api/v1/source-tree-suggestions/{suggestionID}/candidates", sourceProcessingHandler.sourceSuggestionCandidates)

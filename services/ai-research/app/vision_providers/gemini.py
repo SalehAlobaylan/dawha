@@ -45,7 +45,14 @@ class GeminiFlashVision:
         self.transport = transport
         self.enabled = enabled
 
-    async def _generate(self, prompt: str, image_png: bytes, cache_scope: str) -> dict[str, Any]:
+    async def _generate(
+        self,
+        prompt: str,
+        image_png: bytes,
+        cache_scope: str,
+        *,
+        thinking_budget: int = 0,
+    ) -> dict[str, Any]:
         """One generateContent call returning the parsed top-level JSON body."""
         if not self.enabled:
             raise HTTPException(status_code=403, detail="reader_disabled_by_policy")
@@ -82,7 +89,7 @@ class GeminiFlashVision:
                 "temperature": 0,
                 "maxOutputTokens": MAX_OUTPUT_TOKENS,
                 "responseMimeType": "application/json",
-                "thinkingConfig": {"thinkingBudget": 0},
+                "thinkingConfig": {"thinkingBudget": max(0, int(thinking_budget))},
             },
         }
         async with httpx.AsyncClient(
