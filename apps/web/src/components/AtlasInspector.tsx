@@ -265,8 +265,8 @@ export function AtlasInspector({ marker, feature, onClose, window: eraWindow, ca
                   <div className="atlas-dossier-meta">
                     <span>{citation || "بلا حفاف"}</span>
                     {row.sourceId ? (
-                      <Link to="/sources" search={{ sourceId: row.sourceId, view: "processing" }} className="atlas-dossier-link">
-                        بيئة العمل <ArrowLeft size={11} />
+                      <Link to="/sources/$sourceId" params={{ sourceId: row.sourceId }} search={{ tab: "passages", passageId: row.passageId }} className="atlas-dossier-link">
+                        سجل المصدر <ArrowLeft size={11} />
                       </Link>
                     ) : null}
                   </div>
@@ -320,7 +320,7 @@ export function AtlasInspector({ marker, feature, onClose, window: eraWindow, ca
                     {row.url ? (
                       <a href={row.url} target="_blank" rel="noreferrer">افتح المصدر</a>
                     ) : (
-                      <Link to="/sources" search={{ sourceId: row.sourceId }}>سجل المصدر</Link>
+                      <Link to="/sources/$sourceId" params={{ sourceId: row.sourceId }}>سجل المصدر</Link>
                     )}
                     {row.plateKey && row.caption ? (
                       <Link to="/places" search={{ view: "plate", plates: row.plateKey, caption: row.caption }}>اعرض على اللوحة</Link>
@@ -346,7 +346,7 @@ export function AtlasInspector({ marker, feature, onClose, window: eraWindow, ca
             {[...provenance.sources.entries()].map(([sourceID, sourceTitle]) => (
               <li key={sourceID}>
                 <FileText size={13} />
-                <Link to="/sources" search={{ sourceId: sourceID }}>المصدر: {sourceTitle}</Link>
+                <Link to="/sources/$sourceId" params={{ sourceId: sourceID }}>المصدر: {sourceTitle}</Link>
               </li>
             ))}
           </ul>

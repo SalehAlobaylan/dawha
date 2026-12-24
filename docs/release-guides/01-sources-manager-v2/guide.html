@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dawha Release Monograph · Issue 01 — Unified Archival Sources &amp; Design System</title>
+  <style>
+    /* ============================================================
+       100% LOCAL DAWHA DESIGN.MD FONTS (ZERO EXTERNAL CDNs)
+       ============================================================ */
+    @font-face {
+      font-family: 'Noto Kufi Arabic';
+      src: url('../dawha-fonts/NotoKufiArabic-400.woff2') format('woff2'),
+           url('../dawha-fonts/NotoKufiArabic-Variable.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Noto Kufi Arabic';
+      src: url('../dawha-fonts/NotoKufiArabic-500.woff2') format('woff2'),
+           url('../dawha-fonts/NotoKufiArabic-Variable.ttf') format('truetype');
+      font-weight: 500;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Noto Kufi Arabic';
+      src: url('../dawha-fonts/NotoKufiArabic-600.woff2') format('woff2'),
+           url('../dawha-fonts/NotoKufiArabic-Variable.ttf') format('truetype');
+      font-weight: 600;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Noto Kufi Arabic';
+      src: url('../dawha-fonts/NotoKufiArabic-700.woff2') format('woff2'),
+           url('../dawha-fonts/NotoKufiArabic-Variable.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'IBM Plex Sans Arabic';
+      src: url('../dawha-fonts/IBMPlexSansArabic-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'IBM Plex Sans Arabic';
+      src: url('../dawha-fonts/IBMPlexSansArabic-Medium.ttf') format('truetype');
+      font-weight: 500;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'IBM Plex Sans Arabic';
+      src: url('../dawha-fonts/IBMPlexSansArabic-SemiBold.ttf') format('truetype');
+      font-weight: 600;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'IBM Plex Sans Arabic';
+      src: url('../dawha-fonts/IBMPlexSansArabic-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      src: url('../dawha-fonts/IBMPlexMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      src: url('../dawha-fonts/IBMPlexMono-Medium.ttf') format('truetype');
+      font-weight: 500;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      src: url('../dawha-fonts/IBMPlexMono-SemiBold.ttf') format('truetype');
+      font-weight: 600;
+      font-style: normal;
+    }
+
+    /* ============================================================
+       DAWHA (دَوْحة) DESIGN.MD CANONICAL TOKENS
+       ============================================================ */
+    :root {
+      --canvas: #E9DFC9;
+      --surface: #F3EBDD;
+      --surface-deep: #EADFC9;
+      --white-warm: #FBF5E9;
+      --ink: #2D2520;
+      --muted: #6E6257;
+      --disabled: #AAA091;
+      --rule: #CDBFA9;
+      --red: #994438;
+      --red-deep: #7E332C;
+      --clay: #B66F4D;
+      --olive: #747153;
+      --sand: #C79D62;
+
+      --display: 'IBM Plex Sans Arabic', sans-serif;
+      --sans: 'IBM Plex Sans Arabic', sans-serif;
+      --ar: 'Noto Kufi Arabic', 'IBM Plex Sans Arabic', sans-serif;
+      --mono: 'IBM Plex Mono', monospace;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact !important;
+    }
+    html, body {
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 8.5pt;
+      line-height: 1.46;
+    }
+    .page {
+      width: 210mm;
+      height: 297mm;
+      overflow: hidden;
+      break-after: page;
+      page-break-after: always;
+      position: relative;
+      background-color: var(--canvas);
+      background-image: radial-gradient(circle at 92% 4%, rgba(199, 157, 98, 0.16) 0%, rgba(233, 223, 201, 0) 42%);
+      color: var(--ink);
+    }
+    .page:last-child {
+      break-after: auto;
+      page-break-after: auto;
+    }
+    .page-inner {
+      padding: 12mm 14mm;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .page-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .page-body > * {
+      flex: 0 0 auto;
+    }
+
+    /* Running Header & Footer */
+    .running-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 2.2mm;
+      border-bottom: 0.75pt solid var(--rule);
+      margin-bottom: 4mm;
+      font-family: var(--mono);
+      font-size: 6.8pt;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 2.2mm;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    /* DESIGN.md §2 Paper Chip Rule: rust mark ALWAYS on --white-warm chip */
+    .brand-chip-sm {
+      width: 5.5mm;
+      height: 5.5mm;
+      background: var(--white-warm);
+      border: 0.75pt solid var(--rule);
+      border-radius: 1.8mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.65mm;
+      flex-shrink: 0;
+    }
+    .brand-chip-lg {
+      width: 7.4mm;
+      height: 7.4mm;
+      background: var(--white-warm);
+      border: 0.75pt solid var(--rule);
+      border-radius: 2.3mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.9mm;
+      flex-shrink: 0;
+    }
+    .brand-chip-sm img, .brand-chip-lg img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .chapter-tag {
+      color: var(--red);
+      font-weight: 600;
+    }
+    .running-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 2.2mm;
+      border-top: 0.75pt solid var(--rule);
+      margin-top: auto;
+      font-family: var(--mono);
+      font-size: 6.7pt;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .folio {
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: 0.1em;
+    }
+
+    /* Typography */
+    .kicker-line {
+      display: flex;
+      align-items: center;
+      gap: 2.2mm;
+      font-family: var(--mono);
+      font-size: 6.8pt;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 1.4mm;
+    }
+    .kicker-line::before {
+      content: '';
+      display: inline-block;
+      width: 6mm;
+      height: 0.85pt;
+      background: var(--red);
+      flex-shrink: 0;
+    }
+    h1.chapter-title {
+      font-family: var(--display);
+      font-size: 18.5pt;
+      font-weight: 700;
+      line-height: 1.14;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 1.8mm;
+    }
+    h1.chapter-title em {
+      font-style: normal;
+      color: var(--red);
+    }
+    .lead {
+      font-size: 8.4pt;
+      line-height: 1.46;
+      color: var(--muted);
+      margin-bottom: 3.4mm;
+    }
+    .section-label {
+      font-family: var(--mono);
+      font-size: 6.7pt;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink);
+      margin-bottom: 1.6mm;
+    }
+    .body-copy {
+      font-size: 7.8pt;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .body-copy strong { color: var(--ink); font-weight: 600; }
+    .mono {
+      font-family: var(--mono);
+      font-size: 6.9pt;
+      background: var(--surface-deep);
+      color: var(--ink);
+      border: 0.45pt solid var(--rule);
+      padding: 0.2mm 1mm;
+      border-radius: 1.2mm;
+    }
+    .ar {
+      font-family: var(--ar);
+      direction: rtl;
+      display: inline-block;
+    }
+    .fig-caption {
+      font-size: 7.1pt;
+      line-height: 1.38;
+      color: var(--muted);
+      margin-top: 1.4mm;
+      padding-left: 2.2mm;
+      border-left: 1.6pt solid var(--sand);
+    }
+    .fig-caption strong { color: var(--ink); font-weight: 600; }
+
+    /* Gallery Editorial Plate Frame (Dawha Sharp 0px Archival Frame) */
+    .plate-frame {
+      border: 0.85pt solid var(--ink);
+      background: var(--surface);
+      overflow: hidden;
+      box-shadow: 0 4pt 14pt rgba(74, 56, 39, 0.09);
+    }
+    .plate-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5mm 3mm;
+      background: var(--ink);
+      color: var(--surface);
+      font-family: var(--mono);
+      font-size: 6.3pt;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .plate-bar .plate-id {
+      color: var(--sand);
+      font-weight: 600;
+    }
+    .plate-frame img {
+      width: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center;
+    }
+    .plate-cap {
+      padding: 1.6mm 3mm;
+      font-size: 7.1pt;
+      color: var(--muted);
+      border-top: 0.75pt solid var(--rule);
+      background: var(--white-warm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 3mm;
+    }
+    .plate-cap strong { color: var(--ink); }
+
+    /* Containers (Sharp 0px corners per DESIGN.md) */
+    .panel {
+      border: 0.75pt solid var(--rule);
+      background: var(--surface);
+      padding: 3mm 3.6mm;
+      box-shadow: 0 3pt 10pt rgba(74, 56, 39, 0.05);
+    }
+    .panel--warm {
+      border: 0.75pt solid var(--rule);
+      background: var(--white-warm);
+      padding: 3mm 3.6mm;
+      box-shadow: 0 3pt 10pt rgba(74, 56, 39, 0.05);
+    }
+    .dark-panel {
+      background: var(--ink);
+      color: var(--surface);
+      border: 0.75pt solid var(--ink);
+      border-top: 2.2pt solid var(--sand);
+      padding: 3.2mm 3.8mm;
+    }
+    .dark-panel .section-label { color: var(--sand); }
+    .dark-panel .body-copy { color: #DDD2C0; }
+    .dark-panel .body-copy strong { color: var(--white-warm); }
+    .dark-panel .mono {
+      background: rgba(251, 245, 233, 0.1);
+      color: var(--white-warm);
+      border-color: rgba(199, 157, 98, 0.35);
+    }
+    .olive-band {
+      background: rgba(116, 113, 83, 0.11);
+      border: 0.75pt solid rgba(116, 113, 83, 0.35);
+      border-left: 3pt solid var(--olive);
+      padding: 2.4mm 3.4mm;
+    }
+
+    /* Pills */
+    .pill {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 6.1pt;
+      font-weight: 600;
+      padding: 0.45mm 1.7mm;
+      border-radius: 999px;
+      border: 0.6pt solid var(--rule);
+      background: var(--surface-deep);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .pill--red { background: var(--red); border-color: var(--red); color: var(--white-warm); }
+    .pill--olive { background: rgba(116, 113, 83, 0.14); border-color: rgba(116, 113, 83, 0.35); color: var(--olive); }
+    .pill--warn { background: rgba(153, 68, 56, 0.11); border-color: rgba(153, 68, 56, 0.35); color: var(--red-deep); }
+    .pill--sand { background: rgba(199, 157, 98, 0.2); border-color: rgba(199, 157, 98, 0.45); color: var(--sand); }
+
+    /* Grids & Lists */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3.4mm; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.8mm; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.6mm; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2mm; }
+    .num-list { list-style: none; display: flex; flex-direction: column; gap: 1.8mm; }
+    .num-list li {
+      display: flex;
+      gap: 2.2mm;
+      align-items: flex-start;
+      font-size: 7.6pt;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+    .num-list li strong { color: var(--ink); font-weight: 600; }
+    .dark-panel .num-list li { color: #DDD2C0; }
+    .dark-panel .num-list li strong { color: var(--white-warm); }
+    .num-badge {
+      width: 4.3mm;
+      height: 4.3mm;
+      background: var(--ink);
+      color: var(--white-warm);
+      font-family: var(--mono);
+      font-size: 6.4pt;
+      font-weight: 600;
+      border-radius: 1.2mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 0.3mm;
+    }
+    .num-badge--red { background: var(--red); }
+    .num-badge--sand {
+      background: rgba(199, 157, 98, 0.2);
+      color: var(--sand);
+      border: 0.6pt solid rgba(199, 157, 98, 0.45);
+    }
+
+    /* Tables */
+    table.archival-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7.3pt;
+    }
+    table.archival-table th {
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 6.3pt;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+      padding: 1.5mm 2mm;
+      border-top: 1.2pt solid var(--ink);
+      border-bottom: 0.75pt solid var(--rule);
+      background: var(--surface-deep);
+    }
+    table.archival-table td {
+      padding: 1.5mm 2mm;
+      border-bottom: 0.6pt dashed rgba(110, 98, 87, 0.35);
+      color: var(--muted);
+      vertical-align: top;
+      line-height: 1.36;
+    }
+    table.archival-table tr:last-child td { border-bottom: 0.75pt solid var(--rule); }
+    table.archival-table td strong { color: var(--ink); font-weight: 600; }
+
+    /* ============================================================
+       PAGE 1: FULL-BLEED DEEP SEPIA ARCHIVAL SCULPTURE COVER
+       ============================================================ */
+    .page.cover-archival {
+      background-color: #2D2520;
+      background-image:
+        linear-gradient(110deg, rgba(38, 31, 26, 0.94) 0%, rgba(38, 31, 26, 0.76) 48%, rgba(38, 31, 26, 0.14) 100%),
+        url('./assets/cover-art.jpg');
+      background-size: cover;
+      background-position: right 65%;
+      color: var(--surface);
+    }
+    .cover-masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1pt solid rgba(199, 157, 98, 0.35);
+      padding-bottom: 3mm;
+      margin-bottom: 5mm;
+    }
+    .cover-masthead-left {
+      display: flex;
+      align-items: center;
+      gap: 2.5mm;
+      white-space: nowrap;
+    }
+    .cover-masthead-right {
+      font-family: var(--mono);
+      font-size: 6.8pt;
+      letter-spacing: 0.08em;
+      color: #CDBFA9;
+      text-align: right;
+    }
+    .cover-title {
+      font-family: var(--display);
+      font-size: 30pt;
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: var(--white-warm);
+      margin-bottom: 3.5mm;
+      max-width: 68%;
+    }
+    .cover-title em {
+      font-style: normal;
+      color: var(--sand);
+      display: block;
+    }
+    .cover-sub {
+      font-size: 8.9pt;
+      line-height: 1.54;
+      color: #DDD2C0;
+      max-width: 60%;
+      margin-bottom: 4.5mm;
+    }
+    .cover-kpi {
+      background: rgba(34, 28, 24, 0.84);
+      border: 0.75pt solid rgba(199, 157, 98, 0.34);
+      padding: 2.8mm 3.2mm;
+    }
+    .cover-kpi.accent {
+      background: rgba(153, 68, 56, 0.26);
+      border-color: rgba(217, 128, 114, 0.55);
+    }
+    .cover-kpi-val {
+      font-family: var(--mono);
+      font-size: 15pt;
+      font-weight: 600;
+      color: var(--white-warm);
+      line-height: 1.1;
+      margin: 1mm 0;
+    }
+    .cover-kpi.accent .cover-kpi-val { color: #F5B5A8; }
+    .cover-kpi-lbl {
+      font-family: var(--mono);
+      font-size: 5.9pt;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #CDBFA9;
+    }
+    .toc-wrap {
+      background: rgba(30, 24, 20, 0.9);
+      border: 0.75pt solid rgba(199, 157, 98, 0.35);
+      border-top: 2pt solid var(--sand);
+      padding: 3.4mm 4.2mm;
+      margin-top: 3.8mm;
+    }
+    .toc-cols {
+      display: flex;
+      gap: 7mm;
+      margin-top: 2.2mm;
+    }
+    .toc-col { flex: 1; }
+    .toc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 2mm;
+      padding: 1.2mm 0;
+      border-bottom: 0.5pt solid rgba(199, 157, 98, 0.18);
+      font-size: 7.5pt;
+      color: var(--white-warm);
+    }
+    .toc-row:last-child { border-bottom: none; }
+    .toc-num {
+      font-family: var(--mono);
+      font-size: 6.8pt;
+      font-weight: 600;
+      color: var(--sand);
+      margin-right: 1.8mm;
+    }
+    .toc-pg {
+      font-family: var(--mono);
+      font-size: 6.8pt;
+      color: var(--sand);
+      white-space: nowrap;
+    }
+
+    /* Page 3 UI Specimen */
+    .ui-frame {
+      border: 0.75pt solid var(--rule);
+      background: var(--canvas);
+      box-shadow: 0 4pt 14pt rgba(74, 56, 39, 0.08);
+      overflow: hidden;
+    }
+    .ui-chrome {
+      background: var(--ink);
+      color: var(--surface);
+      padding: 1.5mm 3mm;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 6.2pt;
+    }
+    .ui-tabs {
+      display: flex;
+      gap: 4.5mm;
+      padding: 0 3.5mm;
+      background: var(--surface);
+      border-bottom: 0.75pt solid var(--rule);
+      font-size: 7.2pt;
+    }
+    .ui-tab {
+      padding: 1.8mm 0 1.5mm;
+      color: var(--muted);
+      border-bottom: 1.8pt solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 1.2mm;
+    }
+    .ui-tab--active { color: var(--red); font-weight: 600; border-bottom-color: var(--red); }
+    .ui-health-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: rgba(243, 235, 221, 0.65);
+      border-bottom: 0.75pt solid var(--rule);
+    }
+    .ui-health-cell {
+      padding: 1.6mm 2mm;
+      border-right: 0.6pt solid var(--rule);
+      text-align: center;
+    }
+    .ui-health-cell:last-child { border-right: none; }
+    .ui-health-cell--active { background: rgba(153, 68, 56, 0.08); }
+    .ui-health-num { font-family: var(--mono); font-size: 10pt; font-weight: 600; color: var(--ink); }
+    .ui-health-lbl { font-size: 6pt; color: var(--muted); margin-top: 0.3mm; }
+    .ui-catalog-body {
+      display: grid;
+      grid-template-columns: 35mm 1fr;
+      padding: 2.5mm 3mm;
+      gap: 2.8mm;
+    }
+    .ui-facets { border-right: 0.6pt solid var(--rule); padding-right: 2.4mm; font-size: 6.6pt; color: var(--muted); }
+    .ui-facet-row { display: flex; justify-content: space-between; padding: 0.6mm 0; }
+    .ui-source-card { border: 0.75pt solid var(--rule); background: var(--white-warm); padding: 2.2mm 2.6mm; margin-bottom: 2mm; }
+    .ui-source-card:last-child { margin-bottom: 0; }
+    .ui-blockquote {
+      margin: 1.4mm 0;
+      padding: 1mm 2mm;
+      border-right: 1.8pt solid var(--sand);
+      background: var(--surface);
+      font-size: 6.9pt;
+      color: var(--ink);
+      direction: rtl;
+      text-align: right;
+    }
+    .pin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 3.6mm;
+      height: 3.6mm;
+      border-radius: 50%;
+      background: var(--red);
+      color: var(--white-warm);
+      font-family: var(--mono);
+      font-size: 5.8pt;
+      font-weight: 700;
+      vertical-align: middle;
+      margin-right: 1mm;
+    }
+
+    /* Page 5 Ortho Dissection */
+    .ortho-grid { display: grid; grid-template-columns: 1.05fr 1.05fr 1.1fr; gap: 2.6mm; }
+    .ortho-col { border: 0.6pt solid var(--rule); background: var(--white-warm); padding: 2.2mm 2.6mm; }
+    .ortho-col--dark { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+    .ar-specimen { font-family: var(--ar); font-size: 11.2pt; font-weight: 700; color: var(--ink); direction: rtl; display: inline-block; }
+    .trgm-tile {
+      display: inline-block;
+      font-family: var(--ar);
+      font-size: 8pt;
+      font-weight: 600;
+      direction: rtl;
+      background: rgba(199, 157, 98, 0.16);
+      border: 0.6pt solid rgba(199, 157, 98, 0.45);
+      color: var(--white-warm);
+      padding: 0.55mm 1.6mm;
+      border-radius: 1.2mm;
+      margin: 0.5mm 0.5mm 0.5mm 0;
+    }
+
+    /* Code Block */
+    .code-block-dark {
+      font-family: var(--mono);
+      font-size: 6.5pt;
+      line-height: 1.46;
+      color: #DDD2C0;
+      background: rgba(0, 0, 0, 0.22);
+      border: 0.5pt solid rgba(199, 157, 98, 0.3);
+      padding: 2mm 2.4mm;
+      white-space: pre;
+    }
+    .diff-add { color: #A9C28E; font-weight: 600; }
+    .diff-key { color: var(--sand); }
+    .diff-keep { color: #AAA091; }
+
+    /* Page 7 Palette + Glyphs */
+    .palette-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1.8mm; margin-bottom: 2.4mm; }
+    .pal-chip { border: 0.75pt solid var(--rule); background: var(--white-warm); overflow: hidden; }
+    .pal-swatch { height: 8mm; border-bottom: 0.6pt solid var(--rule); }
+    .pal-meta { padding: 1mm 1.3mm; }
+    .pal-name { font-size: 6.2pt; font-weight: 600; color: var(--ink); }
+    .pal-hex { font-family: var(--mono); font-size: 5.5pt; color: var(--muted); }
+    .glyph-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.8mm; }
+    .glyph-card { border: 0.6pt solid var(--rule); background: var(--white-warm); padding: 1.6mm 1.8mm; text-align: center; }
+
+    .colophon-band {
+      border-top: 1.5pt solid var(--ink);
+      border-bottom: 0.75pt solid var(--rule);
+      background: var(--surface);
+      padding: 2.8mm 3.8mm;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ================================================================
+     PAGE 1: FULL-BLEED DEEP SEPIA ARCHIVAL SCULPTURE COVER
+     ================================================================ -->
+<section class="page cover-archival">
+  <div class="page-inner">
+    <div class="cover-masthead">
+      <div class="cover-masthead-left">
+        <div class="brand-chip-lg"><img src="./assets/dawha-mark.png" alt="Dawha" /></div>
+        <span class="ar" style="font-size:12pt; font-weight:700; color:var(--white-warm);">دَوْحة</span>
+        <span style="color:rgba(199,157,98,0.45);">·</span>
+        <span style="font-family:var(--mono); font-size:7.4pt; letter-spacing:0.1em; color:var(--surface);">DAWHA RELEASE MONOGRAPH</span>
+      </div>
+      <div class="cover-masthead-right">
+        <strong style="color:var(--sand);">ISSUE 01</strong> · PLAN 038 · MIGRATION 0087<br/>
+        DECEMBER 15, 2026 · PAPER &amp; INK
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div style="margin-top:4mm; margin-bottom:auto;">
+        <div class="kicker-line" style="color:var(--sand);">
+          <span style="display:none;"></span>ARCHIVAL RESEARCH MONOGRAPH · DESIGN.MD
+        </div>
+        <h1 class="cover-title">
+          Unified Archival Sources
+          <em>&amp; Design System</em>
+        </h1>
+        <p class="cover-sub">
+          How Dawha consolidated its evidence registry into an audited, researcher-first
+          <strong style="color:var(--white-warm);">Sources Manager</strong>—adding normalized Arabic trigram search,
+          7-table reference guards, a cross-source OCR queue, loopback dev auth,
+          and the canonical <span class="mono" style="background:rgba(251,245,233,0.12); color:var(--white-warm); border-color:rgba(199,157,98,0.4);">DESIGN.md</span> specification.
+        </p>
+
+        <div style="max-width:54%; background:rgba(30,24,20,0.82); border:0.75pt solid rgba(199,157,98,0.35); border-left:2.8pt solid var(--red); padding:2.8mm 3.4mm;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.2mm;">
+            <span style="font-family:var(--mono); font-size:6.2pt; color:var(--sand); font-weight:600; letter-spacing:0.09em;">EPISTEMIC ETHOS · ZERO EXTERNAL INFRA</span>
+            <span class="ar" style="font-size:8pt; color:var(--white-warm);">المصدر لا يصبح حقيقة تلقائياً</span>
+          </div>
+          <div style="font-size:7.5pt; color:#DDD2C0; line-height:1.42;">
+            Pure PostgreSQL <span class="mono" style="background:rgba(251,245,233,0.1); color:var(--white-warm); border-color:rgba(199,157,98,0.3);">pg_trgm</span> indexing, transactional <span class="mono" style="background:rgba(251,245,233,0.1); color:var(--white-warm); border-color:rgba(199,157,98,0.3);">audit_log</span> governance, and warm parchment editorial precision.
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Glass-Sepia KPI Tiles -->
+      <div class="grid-4" style="margin-top:5mm;">
+        <div class="cover-kpi accent">
+          <div style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:5.8pt; color:#E8B3A7;"><span>UNIT TESTS</span><span>01</span></div>
+          <div class="cover-kpi-val">209 / 209</div>
+          <div class="cover-kpi-lbl">Vitest · 688 doc-links</div>
+        </div>
+        <div class="cover-kpi">
+          <div style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:5.8pt; color:var(--sand);"><span>DATABASE</span><span>02</span></div>
+          <div class="cover-kpi-val">0087 SQL</div>
+          <div class="cover-kpi-lbl">Trigrams &amp; soft-archive</div>
+        </div>
+        <div class="cover-kpi">
+          <div style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:5.8pt; color:var(--sand);"><span>WORKSPACE</span><span>03</span></div>
+          <div class="cover-kpi-val">5 Tabs</div>
+          <div class="cover-kpi-lbl">/sources/$sourceId</div>
+        </div>
+        <div class="cover-kpi">
+          <div style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:5.8pt; color:var(--sand);"><span>FOOTPRINT</span><span>04</span></div>
+          <div class="cover-kpi-val">39 Files</div>
+          <div class="cover-kpi-lbl">26 mod + 13 new</div>
+        </div>
+      </div>
+
+      <!-- 2-Column Archival Directory TOC -->
+      <div class="toc-wrap">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; padding-bottom:1.6mm; border-bottom:0.6pt solid rgba(199,157,98,0.32);">
+          <span style="font-family:var(--mono); font-size:6.9pt; font-weight:600; letter-spacing:0.14em; color:var(--sand);">INSIDE THIS EDITION</span>
+          <span class="ar" style="font-size:8.2pt; font-weight:600; color:var(--surface);">دَوْحة · دليل الإصدار الأول</span>
+        </div>
+        <div class="toc-cols">
+          <div class="toc-col">
+            <div class="toc-row"><span><span class="toc-num">00</span>Executive Brief &amp; Codebase Footprint</span><span class="toc-pg">P.02</span></div>
+            <div class="toc-row"><span><span class="toc-num">01</span>/sources UI Anatomy &amp; Domain Handoffs</span><span class="toc-pg">P.03</span></div>
+            <div class="toc-row"><span><span class="toc-num">02</span>7-Table Vault Guard &amp; 409 Payload</span><span class="toc-pg">P.04</span></div>
+            <div class="toc-row"><span><span class="toc-num">03</span>Migration 0087: Arabic Trigram Prism</span><span class="toc-pg">P.05</span></div>
+          </div>
+          <div class="toc-col">
+            <div class="toc-row"><span><span class="toc-num">04</span>Queue State Strip &amp; JSONB License Diff</span><span class="toc-pg">P.06</span></div>
+            <div class="toc-row"><span><span class="toc-num">05</span>DESIGN.md Astrolabe &amp; Loopback Auth</span><span class="toc-pg">P.07</span></div>
+            <div class="toc-row"><span><span class="toc-num">06</span>Delivery Ledger &amp; Acceptance Gates</span><span class="toc-pg">P.08</span></div>
+            <div class="toc-row" style="color:var(--sand); font-family:var(--mono); font-size:6.5pt;"><span>3 BESPOKE PLATES · 1 SCULPTURE COVER</span><span>A4</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="running-foot" style="border-top-color:rgba(199,157,98,0.28); color:#B5A896;">
+      <span>DAWHA ARCHIVAL MONOGRAPH · ISSUE 01</span>
+      <span class="folio" style="color:var(--white-warm);">01 / 08</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     PAGE 2: EXECUTIVE OVERVIEW & CODEBASE FOOTPRINT
+     ================================================================ -->
+<section class="page">
+  <div class="page-inner">
+    <div class="running-head">
+      <div class="brand-mini">
+        <div class="brand-chip-sm"><img src="./assets/dawha-mark.png" alt="Dawha" /></div>
+        <span>DAWHA RELEASE MONOGRAPH 01</span>
+      </div>
+      <span class="chapter-tag">EXECUTIVE OVERVIEW</span>
+    </div>
+
+    <div class="page-body">
+      <div class="kicker-line">THE BIG PICTURE · PLAN 038 + DESIGN.MD + AUTH</div>
+      <h1 class="chapter-title">From Demo Clutter <em>to Archival Instrument</em></h1>
+      <p class="lead">
+        Dawha's <span class="mono">/sources</span> page is the evidence bedrock for maps, family charts, manuscripts, and oral records.
+        This milestone strips away legacy demo chrome, ships full audited source lifecycle CRUD across PostgreSQL, Go, and React,
+        codifies Dawha's visual language in <span class="mono">DESIGN.md</span>, and upgrades local development authentication.
+      </p>
+
+      <div class="grid-2" style="margin-bottom:4mm;">
+        <div class="panel" style="border-top:2.2pt solid var(--ink);">
+          <div class="section-label">BEFORE THIS COMMIT</div>
+          <ul class="num-list">
+            <li><span class="num-badge">1</span><div><strong>Demo Clutter Above the Fold:</strong> Static banners, fake <span class="mono">1,248</span> counts, and inert checkboxes pushed real sources down the page.</div></li>
+            <li><span class="num-badge">2</span><div><strong>Read-Only Source Records:</strong> No way to edit bibliographic metadata, fix missing licenses, archive cited records, or safely delete unused ones.</div></li>
+            <li><span class="num-badge">3</span><div><strong>Fragmented Tools &amp; Search Gaps:</strong> Orphaned <span class="mono">/data-hygiene</span>, single-source <span class="mono">/jobs</span>, duplicate chart modals, and <span class="ar">ه/ة</span> search misses.</div></li>
+          </ul>
+        </div>
+        <div class="panel--warm" style="border-top:2.2pt solid var(--red);">
+          <div class="section-label" style="color:var(--red);">AFTER THIS COMMIT</div>
+          <ul class="num-list">
+            <li><span class="num-badge num-badge--red">1</span><div><strong>Researcher-First Sources Hub:</strong> Compact header, 5 live clickable health pills, 4 tabs (<span class="mono">library</span>, <span class="mono">processing</span>, <span class="mono">licenses</span>, <span class="mono">lineage</span>), moved into <span class="ar">مساحتك</span>.</div></li>
+            <li><span class="num-badge num-badge--red">2</span><div><strong>Full Audited CRUD &amp; 5-Tab Workspace:</strong> <span class="mono">PATCH</span>, <span class="mono">archive</span>, <span class="mono">409</span> delete guard across 7 tables, reverse citations, and audit history.</div></li>
+            <li><span class="num-badge num-badge--red">3</span><div><strong>Trigram Arabic Search &amp; DESIGN.md:</strong> Migration <span class="mono">0087</span> closes <span class="ar">ه/ة</span> &amp; <span class="ar">أ/إ/ا</span> drift; <span class="mono">DESIGN.md</span> locks Dawha's warm parchment language.</div></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="panel" style="padding:3.4mm 4mm; margin-bottom:2mm;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2.2mm;">
+          <div class="section-label" style="margin:0;">DUAL-PANEL CODEBASE FOOTPRINT ACROSS DAWHA LAYERS</div>
+          <span style="font-family:var(--mono); font-size:6.5pt; color:var(--muted);">26 MODIFIED · 13 NEW FILES · +10,846 TOTAL LINES</span>
+        </div>
+        <svg viewBox="0 0 640 164" width="100%" height="154">
+          <text x="155" y="13" font-family="IBM Plex Mono, monospace" font-size="8" font-weight="600" fill="#2D2520">LINES ADDED (TRACKED + NEW)</text>
+          <text x="430" y="13" font-family="IBM Plex Mono, monospace" font-size="8" font-weight="600" fill="#2D2520">FILES CHANGED (MOD / NEW)</text>
+          <rect x="430" y="21" width="7" height="7" fill="#2D2520"/>
+          <text x="441" y="27.5" font-family="IBM Plex Sans Arabic, sans-serif" font-size="7.5" fill="#6E6257">Modified tracked</text>
+          <rect x="516" y="21" width="7" height="7" fill="#994438"/>
+          <text x="527" y="27.5" font-family="IBM Plex Sans Arabic, sans-serif" font-size="7.5" fill="#6E6257">New files</text>
+          <line x1="155" y1="35" x2="155" y2="144" stroke="#CDBFA9" stroke-width="0.9"/>
+          <line x1="227" y1="35" x2="227" y2="144" stroke="#CDBFA9" stroke-width="0.7" stroke-dasharray="2 2"/>
+          <line x1="299" y1="35" x2="299" y2="144" stroke="#CDBFA9" stroke-width="0.7" stroke-dasharray="2 2"/>
+          <line x1="371" y1="35" x2="371" y2="144" stroke="#CDBFA9" stroke-width="0.7" stroke-dasharray="2 2"/>
+          <text x="147" y="51" text-anchor="end" font-family="IBM Plex Sans Arabic, sans-serif" font-size="8.5" font-weight="600" fill="#2D2520">Web Styles &amp; DESIGN.md</text>
+          <rect x="155" y="40" width="195" height="14" fill="#994438"/>
+          <text x="355" y="50.5" font-family="IBM Plex Mono, monospace" font-size="7.8" font-weight="600" fill="#994438">+5,428</text>
+          <rect x="430" y="40" width="7" height="14" fill="#2D2520"/>
+          <rect x="437" y="40" width="7" height="14" fill="#994438"/>
+          <text x="450" y="50.5" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#6E6257">1 + 1</text>
+          <text x="147" y="73" text-anchor="end" font-family="IBM Plex Sans Arabic, sans-serif" font-size="8.5" font-weight="600" fill="#2D2520">Web Routes &amp; UI</text>
+          <rect x="155" y="62" width="127" height="14" fill="#B66F4D"/>
+          <text x="287" y="72.5" font-family="IBM Plex Mono, monospace" font-size="7.8" font-weight="600" fill="#B66F4D">+3,530</text>
+          <rect x="430" y="62" width="108" height="14" fill="#2D2520"/>
+          <rect x="538" y="62" width="43" height="14" fill="#994438"/>
+          <text x="587" y="72.5" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#2D2520">15+6</text>
+          <text x="147" y="95" text-anchor="end" font-family="IBM Plex Sans Arabic, sans-serif" font-size="8.5" font-weight="600" fill="#2D2520">Core API · Evidence</text>
+          <rect x="155" y="84" width="50" height="14" fill="#747153"/>
+          <text x="210" y="94.5" font-family="IBM Plex Mono, monospace" font-size="7.8" font-weight="600" fill="#747153">+1,391</text>
+          <rect x="430" y="84" width="29" height="14" fill="#2D2520"/>
+          <rect x="459" y="84" width="29" height="14" fill="#994438"/>
+          <text x="494" y="94.5" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#6E6257">4 + 4</text>
+          <text x="147" y="117" text-anchor="end" font-family="IBM Plex Sans Arabic, sans-serif" font-size="8.5" fill="#6E6257">Core API · Auth</text>
+          <rect x="155" y="106" width="10" height="14" fill="#2D2520"/>
+          <text x="170" y="116.5" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#2D2520">+246</text>
+          <rect x="430" y="106" width="36" height="14" fill="#2D2520"/>
+          <text x="472" y="116.5" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#6E6257">5 + 0</text>
+          <text x="147" y="139" text-anchor="end" font-family="IBM Plex Sans Arabic, sans-serif" font-size="8.5" fill="#6E6257">DB 0087 &amp; Plans</text>
+          <rect x="155" y="128" width="10" height="14" fill="#2D2520"/>
+          <text x="170" y="138.5" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#2D2520">+251</text>
+          <rect x="430" y="128" width="7" height="14" fill="#2D2520"/>
+          <rect x="437" y="128" width="15" height="14" fill="#994438"/>
+          <text x="458" y="138.5" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#6E6257">1 + 2</text>
+          <text x="155" y="156" font-family="IBM Plex Mono, monospace" font-size="7" fill="#6E6257">0</text>
+          <text x="217" y="156" font-family="IBM Plex Mono, monospace" font-size="7" fill="#6E6257">2,000</text>
+          <text x="289" y="156" font-family="IBM Plex Mono, monospace" font-size="7" fill="#6E6257">4,000</text>
+          <text x="361" y="156" font-family="IBM Plex Mono, monospace" font-size="7" fill="#6E6257">6,000</text>
+        </svg>
+      </div>
+      <div class="fig-caption" style="margin-bottom:4mm;">
+        <strong>Figure 1.</strong> Verified uncommitted <span class="mono">git diff --stat</span> and untracked file footprint across Dawha
+        (<span class="mono">+8,040</span> tracked insertions, <span class="mono">-4,166</span> deletions, and <span class="mono">+2,806</span> lines across 13 new files).
+      </div>
+
+      <div class="olive-band">
+        <div class="body-copy">
+          <strong>Epistemic Honesty Guarantee:</strong> Zero new infrastructure (no OpenSearch or Redis added); PostgreSQL trigram indexes
+          and leased jobs handle everything. Accepting an OCR candidate or editing a source <strong>never auto-creates canonical people,
+          merges identities, or mutates downstream claims</strong>.
+        </div>
+      </div>
+    </div>
+
+    <div class="running-foot">
+      <span>Dawha Release Monograph · Issue 01 — Unified Archival Sources &amp; Design System</span>
+      <span class="folio">02 / 08</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     PAGE 3: ANNOTATED /SOURCES UI ANATOMY SPECIMEN
+     ================================================================ -->
+<section class="page">
+  <div class="page-inner">
+    <div class="running-head">
+      <div class="brand-mini">
+        <div class="brand-chip-sm"><img src="./assets/dawha-mark.png" alt="Dawha" /></div>
+        <span>DAWHA RELEASE MONOGRAPH 01</span>
+      </div>
+      <span class="chapter-tag">CHAPTER 01 · /SOURCES UI ANATOMY</span>
+    </div>
+
+    <div class="page-body">
+      <div class="kicker-line">PLAN 038 · INFORMATION ARCHITECTURE</div>
+      <h1 class="chapter-title">One Authoritative Hub, <em>Four Focused Views</em></h1>
+      <p class="lead">
+        <span class="mono">/sources</span> (<span class="ar">المصادر</span>) now lives inside <span class="ar">مساحتك</span> in
+        <span class="mono">AppShell.tsx</span>—absorbing <span class="mono">/jobs</span> and <span class="mono">/data-hygiene</span>
+        into one researcher-first catalog while handing off charts, maps, and claims cleanly.
+      </p>
+
+      <div class="ui-frame">
+        <div class="ui-chrome">
+          <span>dawha.app/sources?view=library</span>
+          <span><span class="pin">1</span>4 WORKBENCH TABS · <span class="pin">2</span>LIVE HEALTH STRIP · <span class="pin">3</span>ARCHIVAL CARDS</span>
+        </div>
+        <div class="ui-tabs">
+          <div class="ui-tab ui-tab--active"><span class="pin">1</span><span>Library (<span class="ar">المكتبة</span>)</span><span class="pill pill--red" style="font-size:5.5pt; padding:0.2mm 1.2mm;">42</span></div>
+          <div class="ui-tab"><span>Queue (<span class="ar">المعالجة</span>)</span><span class="pill" style="font-size:5.5pt; padding:0.2mm 1.2mm;">3</span></div>
+          <div class="ui-tab"><span>Licenses (<span class="ar">التراخيص</span>)</span><span class="pill pill--warn" style="font-size:5.5pt; padding:0.2mm 1.2mm;">5</span></div>
+          <div class="ui-tab"><span>Lineage (<span class="ar">الاعتماد</span>)</span><span class="pill" style="font-size:5.5pt; padding:0.2mm 1.2mm;">8</span></div>
+        </div>
+        <div class="ui-health-strip">
+          <div class="ui-health-cell">
+            <div class="ui-health-num">42</div>
+            <div class="ui-health-lbl"><span class="pin">2</span>Total (<span class="ar">إجمالي المصادر</span>)</div>
+          </div>
+          <div class="ui-health-cell ui-health-cell--active">
+            <div class="ui-health-num" style="color:var(--red);">3</div>
+            <div class="ui-health-lbl">Active / Failed (<span class="mono" style="font-size:5.5pt;">?processing=failed</span>)</div>
+          </div>
+          <div class="ui-health-cell">
+            <div class="ui-health-num" style="color:var(--clay);">11</div>
+            <div class="ui-health-lbl">OCR Pending (<span class="ar">مرشحات للمراجعة</span>)</div>
+          </div>
+          <div class="ui-health-cell">
+            <div class="ui-health-num" style="color:var(--red-deep);">5</div>
+            <div class="ui-health-lbl">No License (<span class="mono" style="font-size:5.5pt;">?view=licenses</span>)</div>
+          </div>
+          <div class="ui-health-cell">
+            <div class="ui-health-num" style="color:var(--olive);">8</div>
+            <div class="ui-health-lbl">Derived (<span class="mono" style="font-size:5.5pt;">?dependency=derived</span>)</div>
+          </div>
+        </div>
+        <div class="ui-catalog-body">
+          <div class="ui-facets">
+            <div style="font-family:var(--mono); font-size:6pt; font-weight:600; color:var(--ink); margin-bottom:1mm;">FACET FILTERS</div>
+            <div class="ui-facet-row"><span>● All Types</span><span class="mono" style="font-size:5.7pt;">42</span></div>
+            <div class="ui-facet-row"><span>○ Manuscript</span><span class="mono" style="font-size:5.7pt;">14</span></div>
+            <div class="ui-facet-row"><span>○ Printed Book</span><span class="mono" style="font-size:5.7pt;">19</span></div>
+            <div class="ui-facet-row"><span>○ Family Chart</span><span class="mono" style="font-size:5.7pt;">9</span></div>
+            <div style="border-top:0.6pt solid var(--rule); margin:1.6mm 0;"></div>
+            <div style="font-family:var(--mono); font-size:6pt; font-weight:600; color:var(--ink); margin-bottom:1mm;">ARCHIVE STATE</div>
+            <div class="ui-facet-row"><span>● Active only</span><span class="mono" style="font-size:5.7pt;">39</span></div>
+            <div class="ui-facet-row"><span>○ Archived</span><span class="mono" style="font-size:5.7pt;">3</span></div>
+          </div>
+          <div>
+            <div class="ui-source-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.8mm;">
+                <span style="font-family:var(--mono); font-size:6.1pt; color:var(--muted);"><span class="pin">3</span>MANUSCRIPT · 456 H · PUBLIC</span>
+                <span class="pill pill--olive">CC-BY-4.0 · <span class="ar">مصدر</span></span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                <span class="ar" style="font-size:8.8pt; font-weight:700; color:var(--ink);">جمهرة أنساب العرب — أبو محمد علي بن حزم</span>
+                <span style="font-family:var(--mono); font-size:6.2pt; color:var(--muted);">4 files · 28 passages · 16 claims</span>
+              </div>
+              <div class="ui-blockquote">
+                «وقد ذكر ابن حزم في جمهرة أنساب العرب اتصال الفروع النجدية بوثائق القرن الخامس الهجري…»
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; padding-top:1mm; border-top:0.5pt solid var(--rule); font-size:6.4pt;">
+                <span style="color:var(--olive); font-family:var(--mono);">OCR Ready · 0 disputes</span>
+                <span style="color:var(--red); font-weight:600;">Open Workspace → /sources/$sourceId</span>
+              </div>
+            </div>
+            <div class="ui-source-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.8mm;">
+                <span style="font-family:var(--mono); font-size:6.1pt; color:var(--muted);">FAMILY CHART · 1384 H · FAMILY ARCHIVE</span>
+                <span class="pill pill--warn">Missing License · <span class="ar">متنازع عليه</span></span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                <span class="ar" style="font-size:8.4pt; font-weight:700; color:var(--ink);">مشجر الأسر التاريخية في الوشم والقصيم</span>
+                <span style="font-family:var(--mono); font-size:6.2pt; color:var(--muted);">1 chart · 6 passages · 9 claims</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; padding-top:1mm; margin-top:1mm; border-top:0.5pt solid var(--rule); font-size:6.4pt;">
+                <span style="color:var(--clay); font-family:var(--mono);">3 OCR candidates pending review</span>
+                <span style="color:var(--red); font-weight:600;">Chart Handoff → /tree/charts/$fileId</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="fig-caption" style="margin-bottom:4mm;">
+        <strong>Figure 2.</strong> Anatomy of the rebuilt <span class="mono">/sources</span> catalog:
+        <strong>①</strong> 4 workbench views absorbing <span class="mono">/jobs</span> &amp; <span class="mono">/data-hygiene</span>;
+        <strong>②</strong> set-based SQL 5-pill health strip (zero N+1 queries);
+        <strong>③</strong> sharp-cornered editorial cards with sand-ruled verbatim citations and epistemic status pills.
+      </div>
+
+      <div class="section-label">CLEAN DOMAIN HANDOFF CONTRACTS (<span class="mono">sources-navigation.ts</span>)</div>
+      <div class="grid-3">
+        <div class="panel" style="border-top:2pt solid var(--red);">
+          <div style="font-family:var(--mono); font-size:6.7pt; font-weight:600; color:var(--red); margin-bottom:1mm;">/tree/charts/$fileId</div>
+          <div class="body-copy"><strong>Chart Curation &amp; Import:</strong> Replaces 4 duplicate chart-review modals previously buried inside <span class="mono">&lt;details&gt;</span> drawers.</div>
+        </div>
+        <div class="panel" style="border-top:2pt solid var(--olive);">
+          <div style="font-family:var(--mono); font-size:6.7pt; font-weight:600; color:var(--olive); margin-bottom:1mm;">/places?plate=…</div>
+          <div class="body-copy"><strong>Map Georeferencing:</strong> Spatial polygons and plate coordinates remain owned by Atlas while linking straight back to <span class="mono">tab=passages</span>.</div>
+        </div>
+        <div class="panel" style="border-top:2pt solid var(--clay);">
+          <div style="font-family:var(--mono); font-size:6.7pt; font-weight:600; color:var(--clay); margin-bottom:1mm;">/research?view=evidence</div>
+          <div class="body-copy"><strong>1-Click Claim Authoring:</strong> "Cite in Research Desk" carries <span class="mono">sourceId</span> &amp; <span class="mono">passageId</span> directly—zero manual UUID entry.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="running-foot">
+      <span>Chapter 01 · /sources UI Anatomy &amp; Domain Handoffs</span>
+      <span class="folio">03 / 08</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     PAGE 4: PLATE 01 (7-CHAMBER ARCHIVAL VAULT) + 5-TAB WORKSPACE + 409
+     ================================================================ -->
+<section class="page">
+  <div class="page-inner">
+    <div class="running-head">
+      <div class="brand-mini">
+        <div class="brand-chip-sm"><img src="./assets/dawha-mark.png" alt="Dawha" /></div>
+        <span>DAWHA RELEASE MONOGRAPH 01</span>
+      </div>
+      <span class="chapter-tag">CHAPTER 02 · WORKSPACE &amp; 409 GUARD</span>
+    </div>
+
+    <div class="page-body">
+      <div class="kicker-line">PLAN 038 · SOURCE LIFECYCLE &amp; GOVERNANCE</div>
+      <h1 class="chapter-title">5-Tab Workspace <em>&amp; 7-Table Reference Guard</em></h1>
+      <p class="lead">
+        Opening any source launches <span class="mono">/sources/$sourceId</span> (<span class="mono">SourceDetailWorkspace.tsx</span>, 687 lines),
+        backed by transactional Go mutations (<span class="mono">manager_mutations.go</span>) that refuse destructive deletes whenever
+        any of 7 downstream evidence tables still cite the record.
+      </p>
+
+      <!-- BESPOKE GALLERY PLATE 01: 7-Chamber Isometric Archival Vault -->
+      <div class="plate-frame" style="margin-bottom:3.4mm;">
+        <div class="plate-bar">
+          <span><span class="plate-id">PLATE 01</span> · SEVEN-TABLE RELATIONAL ARCHIVAL VAULT</span>
+          <span>DELETE /API/V1/SOURCES/{ID} · SINGLE SQL TX</span>
+        </div>
+        <img src="./assets/plates/plate-01-vault.jpg" alt="Isometric Seven-Chamber Archival Vault" style="height:152pt;" />
+        <div class="plate-cap">
+          <span>Central <span class="mono">sources.id</span> sanctuary guarded across <strong>7 citation chambers</strong>: <span class="mono">claim_evidence</span>, <span class="mono">claim_counter_evidence</span>, <span class="mono">spatial_evidence</span>, <span class="mono">question_sources</span>, <span class="mono">source_tree_drafts</span>, <span class="mono">atlas_source_occurrences</span>, <span class="mono">source_dependencies</span>.</span>
+          <span class="mono" style="white-space:nowrap;">409 → ARCHIVE</span>
+        </div>
+      </div>
+
+      <!-- 5-Tab Workspace Ribbon -->
+      <div class="grid-5" style="margin-bottom:3.4mm;">
+        <div class="panel--warm" style="border-top:2pt solid var(--red); padding:2.2mm 2.4mm;">
+          <div style="font-family:var(--mono); font-size:5.8pt; font-weight:600; color:var(--red);">TAB 01</div>
+          <div style="font-size:7.8pt; font-weight:700; margin:0.4mm 0;">Overview</div>
+          <div style="font-size:6.8pt; color:var(--muted); line-height:1.32;">Inline metadata edit + Reverse Impact backlinks.</div>
+        </div>
+        <div class="panel" style="border-top:2pt solid var(--ink); padding:2.2mm 2.4mm;">
+          <div style="font-family:var(--mono); font-size:5.8pt; font-weight:600; color:var(--muted);">TAB 02</div>
+          <div style="font-size:7.8pt; font-weight:700; margin:0.4mm 0;">Files</div>
+          <div style="font-size:6.8pt; color:var(--muted); line-height:1.32;">SHA-256 dedupe, side-by-side OCR &amp; 400 DPI.</div>
+        </div>
+        <div class="panel" style="border-top:2pt solid var(--ink); padding:2.2mm 2.4mm;">
+          <div style="font-family:var(--mono); font-size:5.8pt; font-weight:600; color:var(--muted);">TAB 03</div>
+          <div style="font-size:7.8pt; font-weight:700; margin:0.4mm 0;">Passages</div>
+          <div style="font-size:6.8pt; color:var(--muted); line-height:1.32;">Passages, statements, OCR &amp; cite handoff.</div>
+        </div>
+        <div class="panel" style="border-top:2pt solid var(--ink); padding:2.2mm 2.4mm;">
+          <div style="font-family:var(--mono); font-size:5.8pt; font-weight:600; color:var(--muted);">TAB 04</div>
+          <div style="font-size:7.8pt; font-weight:700; margin:0.4mm 0;">Lineage</div>
+          <div style="font-size:6.8pt; color:var(--muted); line-height:1.32;">Source dependencies &amp; text-reuse clusters.</div>
+        </div>
+        <div class="panel" style="border-top:2pt solid var(--ink); padding:2.2mm 2.4mm;">
+          <div style="font-family:var(--mono); font-size:5.8pt; font-weight:600; color:var(--muted);">TAB 05</div>
+          <div style="font-size:7.8pt; font-weight:700; margin:0.4mm 0;">History</div>
+          <div style="font-size:6.8pt; color:var(--muted); line-height:1.32;">100-row <span class="mono" style="font-size:5.9pt;">audit_log</span> &amp; Archive/Delete zone.</div>
+        </div>
+      </div>
+
+      <!-- Bottom Split: API Endpoints + Dark-Ink 409 JSON Specimen -->
+      <div class="grid-2">
+        <div class="panel" style="padding:2.8mm 3.2mm;">
+          <div class="section-label">NEW LIFECYCLE ENDPOINTS (<span class="mono">internal/evidence</span>)</div>
+          <table class="archival-table">
+            <tbody>
+              <tr>
+                <td><span class="mono">PATCH /sources/{id}</span></td>
+                <td>Refreshes normalized Arabic columns, merges JSONB <span class="mono">license</span>, logs diff.</td>
+              </tr>
+              <tr>
+                <td><span class="mono">POST …/archive</span></td>
+                <td>Sets or clears <span class="mono">archived_at</span>; keeps all historical citations &amp; URLs intact.</td>
+              </tr>
+              <tr>
+                <td><span class="mono">GET …/usage</span></td>
+                <td>Visibility-scoped reverse backlinks across claims, questions, atlas &amp; trees.</td>
+              </tr>
+              <tr>
+                <td><span class="mono">GET …/history</span></td>
+                <td>Bounded 100-row <span class="mono">audit_log</span> timeline restricted to managers &amp; moderators.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="dark-panel" style="border-top-color:var(--red);">
+          <div class="section-label" style="color:var(--sand);">LIVE 409 CONFLICT PAYLOAD SPECIMEN</div>
+          <div class="code-block-dark">HTTP/1.1 409 Conflict
+{
+  <span class="diff-key">"error"</span>: "source_referenced",
+  <span class="diff-key">"blocking_counts"</span>: {
+    <span class="diff-key">"claim_evidence"</span>: 16,
+    <span class="diff-key">"spatial_evidence"</span>: 3,
+    <span class="diff-key">"source_tree_drafts"</span>: 2
+  },
+  <span class="diff-key">"recommended_action"</span>: <span class="diff-add">"POST /archive"</span>
+}</div>
+          <div class="body-copy" style="margin-top:1.8mm; font-size:7.1pt;">
+            Exact per-table counts surface inside <strong>History</strong> so moderators never guess why a source is protected.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="running-foot">
+      <span>Chapter 02 · 5-Tab Workspace &amp; 7-Table Reference Guard</span>
+      <span class="folio">04 / 08</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     PAGE 5: PLATE 02 (TRIGRAM PRISM) + ARABIC ORTHOGRAPHY DISSECTION
+     ================================================================ -->
+<section class="page">
+  <div class="page-inner">
+    <div class="running-head">
+      <div class="brand-mini">
+        <div class="brand-chip-sm"><img src="./assets/dawha-mark.png" alt="Dawha" /></div>
+        <span>DAWHA RELEASE MONOGRAPH 01</span>
+      </div>
+      <span class="chapter-tag">CHAPTER 03 · MIGRATION 0087</span>
+    </div>
+
+    <div class="page-body">
+      <div class="kicker-line">POSTGRESQL SCHEMA · CLOSING THE ARABIC SEARCH RESIDUAL</div>
+      <h1 class="chapter-title">Migration 0087: <em>Normalized Arabic Trigrams</em></h1>
+      <p class="lead">
+        Historical Arabic manuscripts and researcher queries routinely alternate between <span class="ar">ة/ه</span>,
+        <span class="ar">أ/إ/آ/ا</span>, and diacritics. Migration <span class="mono">0087_source_manager_normalization_and_indexes.sql</span>
+        closes this residual inside PostgreSQL with zero external search infrastructure.
+      </p>
+
+      <!-- BESPOKE GALLERY PLATE 02: Optical Calligraphic Trigram Prism -->
+      <div class="plate-frame" style="margin-bottom:3.2mm;">
+        <div class="plate-bar">
+          <span><span class="plate-id">PLATE 02</span> · ARABIC ORTHOGRAPHY &amp; PG_TRGM REFRACTION PRISM</span>
+          <span>SQL BACKFILL ≡ GO NORMALIZEARABICNAME</span>
+        </div>
+        <img src="./assets/plates/plate-02-trigram.jpg" alt="Arabic Orthography and Trigram Refraction Prism" style="height:146pt;" />
+        <div class="plate-cap">
+          <span>Variant calligraphic strokes fold through deterministic orthography rules into aligned <strong>3-character GIN trigram triplets</strong>.</span>
+          <span class="mono" style="white-space:nowrap;">GIN_TRGM_OPS</span>
+        </div>
+      </div>
+
+      <!-- Concrete 3-Stage Dissection Specimen -->
+      <div class="ortho-grid" style="margin-bottom:3.2mm;">
+        <div class="ortho-col">
+          <div style="font-family:var(--mono); font-size:6.1pt; font-weight:600; color:var(--red); margin-bottom:1.4mm;">01 · RAW MANUSCRIPT / QUERY</div>
+          <div style="padding:1.2mm 0; border-bottom:0.6pt dashed var(--rule); display:flex; justify-content:space-between; align-items:center;">
+            <span class="ar-specimen" style="color:var(--red);">فاطمة</span>
+            <span style="font-family:var(--mono); font-size:6.2pt; color:var(--muted);">vs</span>
+            <span class="ar-specimen">فاطمه</span>
+          </div>
+          <div style="padding:1.2mm 0; border-bottom:0.6pt dashed var(--rule); display:flex; justify-content:space-between; align-items:center;">
+            <span class="ar-specimen" style="color:var(--red);">أحمد</span>
+            <span style="font-family:var(--mono); font-size:6.2pt; color:var(--muted);">vs</span>
+            <span class="ar-specimen">احمد</span>
+          </div>
+          <div style="padding:1.2mm 0; display:flex; justify-content:space-between; align-items:center;">
+            <span class="ar-specimen" style="color:var(--red);">الإمَام</span>
+            <span style="font-family:var(--mono); font-size:6.2pt; color:var(--muted);">vs</span>
+            <span class="ar-specimen">الامام</span>
+          </div>
+        </div>
+
+        <div class="ortho-col" style="border-top:2pt solid var(--clay);">
+          <div style="font-family:var(--mono); font-size:6.1pt; font-weight:600; color:var(--clay); margin-bottom:1.4mm;">02 · DETERMINISTIC FOLDING</div>
+          <div style="font-family:var(--mono); font-size:6.5pt; line-height:1.72; color:var(--ink);">
+            <div><span class="ar" style="font-weight:700; color:var(--red);">أ إ آ ٱ</span> → <span class="ar" style="font-weight:700; color:var(--olive);">ا</span> <span style="color:var(--muted);">(alef forms)</span></div>
+            <div><span class="ar" style="font-weight:700; color:var(--red);">ى</span> → <span class="ar" style="font-weight:700; color:var(--olive);">ي</span> <span style="color:var(--muted);">(alef maqsura)</span></div>
+            <div><span class="ar" style="font-weight:700; color:var(--red);">ة</span> → <span class="ar" style="font-weight:700; color:var(--olive);">ه</span> <span style="color:var(--muted);">(ta marbuta)</span></div>
+            <div style="margin-top:0.8mm; padding-top:0.8mm; border-top:0.6pt dashed var(--rule); font-size:6.1pt; color:var(--muted);">
+              Strip tatweel (<span class="mono" style="font-size:5.8pt;">U+0640</span>) &amp; harakat
+            </div>
+          </div>
+        </div>
+
+        <div class="ortho-col ortho-col--dark">
+          <div style="font-family:var(--mono); font-size:6.1pt; font-weight:600; color:var(--sand); margin-bottom:1.4mm;">03 · POSTGRESQL GIN TRIGRAMS</div>
+          <div style="font-family:var(--mono); font-size:6.2pt; color:#DDD2C0; margin-bottom:1mm;">show_trgm('فاطمه') →</div>
+          <div style="margin-bottom:1.4mm;">
+            <span class="trgm-tile">··ف</span>
+            <span class="trgm-tile">·فا</span>
+            <span class="trgm-tile">فاط</span>
+            <span class="trgm-tile">اطم</span>
+            <span class="trgm-tile">طمه</span>
+            <span class="trgm-tile">مه·</span>
+          </div>
+          <div style="font-size:6.7pt; color:#DDD2C0; line-height:1.36;">
+            Display titles stay verbatim; sub-ms GIN hits replace full-table scans.
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Index Ledger -->
+      <div class="panel" style="padding:2.6mm 3.2mm;">
+        <div class="section-label">COLUMNS &amp; INDEXES ADDED IN MIGRATION 0087</div>
+        <table class="archival-table">
+          <tbody>
+            <tr>
+              <td style="width:41%;"><span class="mono">normalized_title_ar</span> &amp; <span class="mono">_author_ar</span></td>
+              <td>Idempotent backfill + write-time sync on every <span class="mono">CreateSource</span> / <span class="mono">UpdateSource</span>.</td>
+            </tr>
+            <tr>
+              <td><span class="mono">sources_normalized_*_trgm_idx</span></td>
+              <td>GIN <span class="mono">gin_trgm_ops</span> indexes for fuzzy &amp; substring Arabic search across titles and authors.</td>
+            </tr>
+            <tr>
+              <td><span class="mono">archived_at</span> + partial active index</td>
+              <td><span class="mono">WHERE archived_at IS NULL</span> keeps default library pagination fast while preserving historical dates verbatim.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="running-foot">
+      <span>Chapter 03 · Migration 0087 &amp; Normalized Arabic Trigrams</span>
+      <span class="folio">05 / 08</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     PAGE 6: QUEUE STATE-TRANSITION STRIP & JSONB LICENSE MERGE DIFF
+     ================================================================ -->
+<section class="page">
+  <div class="page-inner">
+    <div class="running-head">
+      <div class="brand-mini">
+        <div class="brand-chip-sm"><img src="./assets/dawha-mark.png" alt="Dawha" /></div>
+        <span>DAWHA RELEASE MONOGRAPH 01</span>
+      </div>
+      <span class="chapter-tag">CHAPTER 04 · QUEUE, LICENSES &amp; LINKS</span>
+    </div>
+
+    <div class="page-body">
+      <div class="kicker-line">OPERATIONAL CLOSURE · END-TO-END WORKFLOWS</div>
+      <h1 class="chapter-title">Queue State Strip <em>&amp; Inline License Diff</em></h1>
+      <p class="lead">
+        Researchers previously inspected OCR jobs one source at a time, and moderators had no inline editor inside the hygiene report.
+        Both workflows now run live inside <span class="mono">/sources</span> alongside lossless cross-page deep links.
+      </p>
+
+      <div class="grid-2" style="margin-bottom:1.8mm;">
+        <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2mm;">
+              <div class="section-label" style="margin:0;">OCR &amp; NAME QUEUE (<span class="mono">queue.go</span>)</div>
+              <span class="pill pill--olive">3S POLLING</span>
+            </div>
+            <svg viewBox="0 0 280 112" width="100%" height="106">
+              <rect x="2" y="2" width="276" height="18" fill="#EADFC9" stroke="#CDBFA9" stroke-width="0.7"/>
+              <text x="140" y="13.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6.4" font-weight="600" fill="#2D2520">SQL ORDER: QUEUED → RUNNING → FAILED → DONE</text>
+              <rect x="4" y="34" width="58" height="28" fill="#FBF5E9" stroke="#CDBFA9" stroke-width="0.9"/>
+              <text x="33" y="46" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6.8" font-weight="600" fill="#2D2520">QUEUED</text>
+              <text x="33" y="56" text-anchor="middle" font-family="IBM Plex Sans Arabic, sans-serif" font-size="6" fill="#6E6257">leased job</text>
+              <line x1="62" y1="48" x2="76" y2="48" stroke="#2D2520" stroke-width="1"/>
+              <rect x="76" y="34" width="60" height="28" fill="#FBF5E9" stroke="#B66F4D" stroke-width="1.1"/>
+              <text x="106" y="46" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6.8" font-weight="600" fill="#B66F4D">RUNNING</text>
+              <text x="106" y="56" text-anchor="middle" font-family="IBM Plex Sans Arabic, sans-serif" font-size="6" fill="#6E6257">OCR / names</text>
+              <line x1="136" y1="48" x2="150" y2="48" stroke="#2D2520" stroke-width="1"/>
+              <rect x="150" y="34" width="58" height="28" fill="#FBF5E9" stroke="#994438" stroke-width="1.2"/>
+              <text x="179" y="46" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6.8" font-weight="600" fill="#994438">FAILED</text>
+              <text x="179" y="56" text-anchor="middle" font-family="IBM Plex Sans Arabic, sans-serif" font-size="6" fill="#7E332C">diagnostics</text>
+              <line x1="208" y1="48" x2="220" y2="48" stroke="#747153" stroke-width="1"/>
+              <rect x="220" y="34" width="56" height="28" fill="#747153"/>
+              <text x="248" y="46" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6.8" font-weight="600" fill="#FBF5E9">READY</text>
+              <text x="248" y="56" text-anchor="middle" font-family="IBM Plex Sans Arabic, sans-serif" font-size="6" fill="#F3EBDD">indexed</text>
+              <path d="M 179 62 L 179 86 L 33 86 L 33 64" fill="none" stroke="#994438" stroke-width="1.1" stroke-dasharray="3 2"/>
+              <polygon points="33,62 30,68 36,68" fill="#994438"/>
+              <rect x="64" y="77" width="84" height="17" rx="8.5" fill="#994438"/>
+              <text x="106" y="88" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6.3" font-weight="600" fill="#FBF5E9">RETRY · 400 DPI</text>
+              <text x="140" y="106" text-anchor="middle" font-family="IBM Plex Sans Arabic, sans-serif" font-size="6.5" fill="#6E6257">Visibility-scoped across all sources; pauses polling when idle</text>
+            </svg>
+          </div>
+          <div class="body-copy" style="font-size:7.3pt; padding-top:1.4mm; border-top:0.5pt solid var(--rule);">
+            Unifies file OCR and Plan 037 name-reading runs in <span class="mono">GET /source-processing/queue</span> with expandable error logs.
+          </div>
+        </div>
+
+        <div class="dark-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2mm;">
+            <div class="section-label" style="margin:0;">INLINE LICENSE MERGE (<span class="mono">SourceLicensesView</span>)</div>
+            <span class="pill pill--sand">JSONB SAFE</span>
+          </div>
+          <div class="code-block-dark">PATCH /api/v1/sources/src_94a2
+{
+  <span class="diff-keep">"metadata": {</span>
+  <span class="diff-keep">  "archive_shelf": "Najd-MS-14",</span>
+  <span class="diff-keep">  "scan_dpi": 400,</span>
+  <span class="diff-add">+ "license": "CC-BY-4.0",</span>
+  <span class="diff-add">+ "license_note": "Family archive OK"</span>
+  <span class="diff-keep">}</span>
+}</div>
+          <div class="body-copy" style="margin-top:2mm; font-size:7.3pt;">
+            Supports <strong>CC0-1.0</strong>, <strong>CC-BY-4.0</strong>, <strong>Public Domain</strong>, and <strong>Family Archive</strong>—merging keys without clobbering sibling metadata and syncing <span class="mono">/admin/data-hygiene</span> immediately.
+          </div>
+        </div>
+      </div>
+      <div class="fig-caption" style="margin-bottom:4mm;">
+        <strong>Figure 3.</strong> Operational closure inside <span class="mono">/sources</span>: cross-source queue state machine with 400 DPI retry
+        (left) paired with non-destructive JSONB license remediation (right).
+      </div>
+
+      <div class="panel" style="margin-bottom:3.8mm;">
+        <div class="section-label">CROSS-PAGE DEEP-LINK &amp; NAVIGATION CLOSURE</div>
+        <table class="archival-table">
+          <thead>
+            <tr>
+              <th style="width:26%;">COMPONENT</th>
+              <th style="width:36%;">PREVIOUS BROKEN LINK</th>
+              <th>NEW LOSSLESS CONTRACT</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="mono">AtlasInspector.tsx</span></td>
+              <td>Linked to <span class="mono">view=processing</span> instead of source evidence.</td>
+              <td>Links directly to <span class="mono">/sources/$sourceId?tab=passages</span>.</td>
+            </tr>
+            <tr>
+              <td><span class="mono">SearchPage.tsx</span></td>
+              <td>Dropped <span class="mono">passageId</span> and <span class="mono">statementId</span> params.</td>
+              <td>Preserves <span class="mono">passageId</span> / <span class="mono">statementId</span> and highlights the exact row.</td>
+            </tr>
+            <tr>
+              <td><span class="mono">DictionaryPage.tsx</span></td>
+              <td>Indirect query-param jump to <span class="mono">/sources</span>.</td>
+              <td>Links directly to <span class="mono">/sources/$sourceId</span> workspace.</td>
+            </tr>
+            <tr>
+              <td><span class="mono">SourceProcessingPanel</span></td>
+              <td>Embedded 4 duplicate chart-review modals inside <span class="mono">&lt;details&gt;</span>.</td>
+              <td>Replaced with a single Chart Workflow handoff card to <span class="mono">/tree/charts/$fileId</span>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="olive-band">
+        <div class="body-copy">
+          <strong>Backward-Compatible URLs Preserved:</strong> Legacy bookmarks to <span class="mono">/jobs</span>,
+          <span class="mono">/data-hygiene</span>, and <span class="mono">/sources?sourceId=&lt;id&gt;</span> redirect transparently
+          via validated TanStack Router schemas in <span class="mono">route-tree.tsx</span>.
+        </div>
+      </div>
+    </div>
+
+    <div class="running-foot">
+      <span>Chapter 04 · Queue State Strip, Inline Licenses &amp; Deep Links</span>
+      <span class="folio">06 / 08</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     PAGE 7: PLATE 03 (EPISTEMIC ASTROLABE) + GLYPHS + LOOPBACK AUTH
+     ================================================================ -->
+<section class="page">
+  <div class="page-inner">
+    <div class="running-head">
+      <div class="brand-mini">
+        <div class="brand-chip-sm"><img src="./assets/dawha-mark.png" alt="Dawha" /></div>
+        <span>DAWHA RELEASE MONOGRAPH 01</span>
+      </div>
+      <span class="chapter-tag">CHAPTER 05 · DESIGN.MD &amp; AUTH GATE</span>
+    </div>
+
+    <div class="page-body">
+      <div class="kicker-line">DESIGN.MD &amp; LOCAL DEVELOPER ERGONOMICS</div>
+      <h1 class="chapter-title">Paper, Ink <em>&amp; Loopback Dev Auth</em></h1>
+      <p class="lead">
+        This milestone codifies Dawha's visual language in <span class="mono">DESIGN.md</span> (288 lines),
+        refreshes <span class="mono">apps/web/src/styles.css</span>, and ships role-aware auth payloads behind a strict loopback-only dev quick sign-in gate.
+      </p>
+
+      <!-- BESPOKE GALLERY PLATE 03: Epistemic Astrolabe & Archival Cartography -->
+      <div class="plate-frame" style="margin-bottom:3mm;">
+        <div class="plate-bar">
+          <span><span class="plate-id">PLATE 03</span> · EPISTEMIC ASTROLABE &amp; ARCHIVAL CARTOGRAPHY</span>
+          <span>DESIGN.MD · GRAYSCALE-SAFE GEOMETRY</span>
+        </div>
+        <img src="./assets/plates/plate-03-astrolabe.jpg" alt="Epistemic Astrolabe and Archival Cartography" style="height:142pt;" />
+        <div class="plate-cap">
+          <span>Dawha encodes epistemic certainty via <strong>geometry and contour</strong> (solid, half-filled, seal, alert ring, hollow)—never color alone.</span>
+          <span class="mono" style="white-space:nowrap;">7 TOKENS · 5 GLYPHS</span>
+        </div>
+      </div>
+
+      <!-- Palette + 5 Atlas Epistemic Glyphs -->
+      <div class="panel" style="padding:2.4mm 3mm; margin-bottom:3mm;">
+        <div class="palette-grid">
+          <div class="pal-chip"><div class="pal-swatch" style="background:#E9DFC9;"></div><div class="pal-meta"><div class="pal-name">Canvas</div><div class="pal-hex">#E9DFC9</div></div></div>
+          <div class="pal-chip"><div class="pal-swatch" style="background:#F3EBDD;"></div><div class="pal-meta"><div class="pal-name">Surface</div><div class="pal-hex">#F3EBDD</div></div></div>
+          <div class="pal-chip"><div class="pal-swatch" style="background:#2D2520;"></div><div class="pal-meta"><div class="pal-name">Ink</div><div class="pal-hex">#2D2520</div></div></div>
+          <div class="pal-chip"><div class="pal-swatch" style="background:#994438;"></div><div class="pal-meta"><div class="pal-name">Rust</div><div class="pal-hex">#994438</div></div></div>
+          <div class="pal-chip"><div class="pal-swatch" style="background:#B66F4D;"></div><div class="pal-meta"><div class="pal-name">Clay</div><div class="pal-hex">#B66F4D</div></div></div>
+          <div class="pal-chip"><div class="pal-swatch" style="background:#747153;"></div><div class="pal-meta"><div class="pal-name">Olive</div><div class="pal-hex">#747153</div></div></div>
+          <div class="pal-chip"><div class="pal-swatch" style="background:#C79D62;"></div><div class="pal-meta"><div class="pal-name">Sand</div><div class="pal-hex">#C79D62</div></div></div>
+        </div>
+
+        <div class="glyph-grid">
+          <div class="glyph-card">
+            <svg width="20" height="20" viewBox="0 0 26 26"><circle cx="13" cy="13" r="8" fill="#2D2520"/></svg>
+            <div class="ar" style="font-size:7.6pt; font-weight:700; color:var(--ink); display:block;">موثق</div>
+            <div style="font-family:var(--mono); font-size:5.4pt; color:var(--muted);">documented</div>
+          </div>
+          <div class="glyph-card">
+            <svg width="20" height="20" viewBox="0 0 26 26"><circle cx="13" cy="13" r="8" fill="none" stroke="#6E6257" stroke-width="1.3" stroke-dasharray="2.5 2"/><path d="M13 5 A8 8 0 0 1 13 21 Z" fill="#B66F4D"/></svg>
+            <div class="ar" style="font-size:7.6pt; font-weight:700; color:var(--clay); display:block;">مقروء</div>
+            <div style="font-family:var(--mono); font-size:5.4pt; color:var(--muted);">interpreted</div>
+          </div>
+          <div class="glyph-card">
+            <svg width="20" height="20" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="#747153" stroke-width="1" stroke-dasharray="2 2"/><rect x="8.5" y="8.5" width="9" height="9" fill="#747153"/></svg>
+            <div class="ar" style="font-size:7.6pt; font-weight:700; color:var(--olive); display:block;">استنتاجي</div>
+            <div style="font-family:var(--mono); font-size:5.4pt; color:var(--muted);">inferred</div>
+          </div>
+          <div class="glyph-card">
+            <svg width="20" height="20" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="#994438" stroke-width="1.4"/><circle cx="13" cy="13" r="5.5" fill="#994438"/></svg>
+            <div class="ar" style="font-size:7.6pt; font-weight:700; color:var(--red); display:block;">متنازع عليه</div>
+            <div style="font-family:var(--mono); font-size:5.4pt; color:var(--muted);">disputed</div>
+          </div>
+          <div class="glyph-card">
+            <svg width="20" height="20" viewBox="0 0 26 26"><circle cx="13" cy="13" r="8" fill="rgba(45,37,32,0.04)" stroke="#8B8176" stroke-width="1.3" stroke-dasharray="2.5 2"/></svg>
+            <div class="ar" style="font-size:7.6pt; font-weight:700; color:var(--muted); display:block;">غير محسوم</div>
+            <div style="font-family:var(--mono); font-size:5.4pt; color:var(--muted);">unresolved</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Split: Guardrails + Loopback Dev Auth Request Gate -->
+      <div class="grid-2">
+        <div class="panel" style="padding:2.6mm 3mm;">
+          <div class="section-label">DESIGN SYSTEM RULES CODIFIED</div>
+          <ul class="num-list">
+            <li><span class="num-badge">1</span><div><strong>Paper Chip Rule:</strong> The rust mark always sits inside a <span class="mono">#FBF5E9</span> chip paired with <span class="ar" style="font-weight:700;">دَوْحة</span>—never on bare dark ink.</div></li>
+            <li><span class="num-badge">2</span><div><strong>Sharp 0px Cards / Soft Controls:</strong> Editorial folios stay square (<span class="mono">0px</span>); buttons and inputs soften to <span class="mono">10px</span>.</div></li>
+          </ul>
+        </div>
+
+        <div class="dark-panel" style="padding:2.6mm 3.2mm;">
+          <div class="section-label">LOOPBACK DEV AUTH GATE (<span class="mono">auth/handler.go</span>)</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:2mm; margin-bottom:1.6mm;">
+            <div style="background:#231D19; border:0.8pt solid #747153; padding:1.6mm 2mm;">
+              <div style="font-family:var(--mono); font-size:6pt; font-weight:600; color:#A9C28E;">127.0.0.1 + DEV → 200</div>
+              <div style="font-size:6.7pt; color:#DDD2C0; margin-top:0.5mm;">Role presets &amp; <span class="mono" style="font-size:5.8pt;">{ user, roles }</span></div>
+            </div>
+            <div style="background:#231D19; border:0.8pt solid #994438; padding:1.6mm 2mm;">
+              <div style="font-family:var(--mono); font-size:6pt; font-weight:600; color:#E38275;">NON-LOOPBACK → 404</div>
+              <div style="font-size:6.7pt; color:#DDD2C0; margin-top:0.5mm;">Blocked in prod + ratelimit</div>
+            </div>
+          </div>
+          <div class="body-copy" style="font-size:7pt;">
+            Paired with redesigned <span class="mono">login.tsx</span> (+573 lines) &amp; <span class="mono">use-auth-session.ts</span>.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="running-foot">
+      <span>Chapter 05 · DESIGN.md Epistemic Cartography &amp; Loopback Auth</span>
+      <span class="folio">07 / 08</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     PAGE 8: DELIVERY LEDGER & ACCEPTANCE GATES
+     ================================================================ -->
+<section class="page">
+  <div class="page-inner">
+    <div class="running-head">
+      <div class="brand-mini">
+        <div class="brand-chip-sm"><img src="./assets/dawha-mark.png" alt="Dawha" /></div>
+        <span>DAWHA RELEASE MONOGRAPH 01</span>
+      </div>
+      <span class="chapter-tag">VERIFICATION LEDGER &amp; GATES</span>
+    </div>
+
+    <div class="page-body">
+      <div class="kicker-line">SHIP-READY FOOTPRINT · DAWHA MONOREPO</div>
+      <h1 class="chapter-title">Delivery Ledger <em>&amp; Acceptance Gates</em></h1>
+      <p class="lead">
+        Frontend linting, <strong>209/209 Vitest unit tests</strong>, and <strong>688 doc-links</strong> already pass for Plan 038.
+        Below is the complete pre-commit file ledger across Dawha's layers plus the final PostgreSQL and Go verification gates.
+      </p>
+
+      <div class="panel" style="margin-bottom:4mm;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2mm;">
+          <div class="section-label" style="margin:0;">DAWHA PRE-COMMIT DELIVERY LEDGER</div>
+          <span class="pill pill--red">26 MODIFIED · 13 NEW · MIGRATION 0087</span>
+        </div>
+        <table class="archival-table">
+          <thead>
+            <tr>
+              <th style="width:22%;">LAYER</th>
+              <th>KEY DELIVERABLES INCLUDED IN THIS COMMIT</th>
+              <th style="width:18%; text-align:right;">FOOTPRINT</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Web Sources UI</strong></td>
+              <td><span class="mono">sources.tsx</span> hub rewrite, <span class="mono">source-detail.tsx</span>, <span class="mono">SourceDetailWorkspace.tsx</span>, <span class="mono">SourceLicensesView.tsx</span>, <span class="mono">SourceLineageOverview.tsx</span>, <span class="mono">sources-navigation.ts</span>.</td>
+              <td style="text-align:right;"><span class="pill">15 MOD · 6 NEW</span></td>
+            </tr>
+            <tr>
+              <td><strong>Core API · Evidence</strong></td>
+              <td><span class="mono">manager_list.go</span>, <span class="mono">manager_mutations.go</span>, <span class="mono">manager_test.go</span>, <span class="mono">queue.go</span>, <span class="mono">evidence_handler.go</span>, <span class="mono">source_processing_handler.go</span>, <span class="mono">router.go</span>.</td>
+              <td style="text-align:right;"><span class="pill">4 MOD · 4 NEW</span></td>
+            </tr>
+            <tr>
+              <td><strong>Core API · Auth</strong></td>
+              <td>Role-aware <span class="mono">Login</span>/<span class="mono">Register</span>, loopback-only <span class="mono">DevQuickSignInStatus</span>, <span class="mono">handler_test.go</span>, <span class="mono">ratelimit.go</span>, and <span class="mono">login.tsx</span> + <span class="mono">use-auth-session.ts</span>.</td>
+              <td style="text-align:right;"><span class="pill">+720 LINES</span></td>
+            </tr>
+            <tr>
+              <td><strong>Design &amp; Styles</strong></td>
+              <td>Canonical <span class="mono">DESIGN.md</span> (288 lines) codifying paper/ink palette, epistemic tones, and scaling playbook; refreshed <span class="mono">apps/web/src/styles.css</span>.</td>
+              <td style="text-align:right;"><span class="pill pill--red">DESIGN.MD</span></td>
+            </tr>
+            <tr>
+              <td><strong>Database &amp; Plans</strong></td>
+              <td>Idempotent <span class="mono">0087_source_manager_normalization_and_indexes.sql</span> (trigram Arabic search + <span class="mono">archived_at</span>) and <span class="mono">plans/038-sources-manager-redesign.md</span>.</td>
+              <td style="text-align:right;"><span class="pill pill--red">0087 SQL</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:4mm;">
+        <div class="panel">
+          <div class="section-label">5 NON-NEGOTIABLE DAWHA GUARDRAILS</div>
+          <ul class="num-list">
+            <li><span class="num-badge">1</span><div><strong>Visibility &amp; Privacy Parity:</strong> Private sources, files, runs, usage counts, and history never leak to unauthorized actors.</div></li>
+            <li><span class="num-badge">2</span><div><strong>409 Reference Guard:</strong> <span class="mono">DELETE</span> refuses any cited source across 7 tables and guides users to safe soft-archiving.</div></li>
+            <li><span class="num-badge">3</span><div><strong>Atomic Audit Trail:</strong> Every create, edit, archive, and delete commits its <span class="mono">audit_log</span> row in the same SQL transaction.</div></li>
+            <li><span class="num-badge">4</span><div><strong>Arabic Search Parity:</strong> <span class="ar" style="font-weight:700;">فاطمه/فاطمة</span> and <span class="ar" style="font-weight:700;">احمد/أحمد</span> return identical matches.</div></li>
+            <li><span class="num-badge">5</span><div><strong>No Calendar Conversion:</strong> Publication dates honor <span class="mono">internal/dates</span> verbatim without Hijri/Gregorian mutation.</div></li>
+          </ul>
+        </div>
+
+        <div class="dark-panel" style="border-top:2.5pt solid var(--clay); display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <span class="pill pill--red" style="margin-bottom:2mm;">PRE-SHIP VERIFICATION GATES</span>
+            <h2 style="font-family:var(--display); font-size:11.2pt; font-weight:700; color:var(--white-warm); margin-bottom:2mm;">
+              Ready for <span style="color:var(--sand);">PostgreSQL &amp; E2E Closure</span>
+            </h2>
+            <ul class="num-list">
+              <li><span class="num-badge num-badge--red">✓</span><div><strong>Web Verified:</strong> Frontend lint, <span class="mono">209/209</span> Vitest unit tests, and <span class="mono">688</span> doc-links passing.</div></li>
+              <li><span class="num-badge num-badge--sand">→</span><div><strong>Apply Migration 0087:</strong> Run <span class="mono">make db-migrate</span> against PostgreSQL to install trigram indexes and <span class="mono">archived_at</span>.</div></li>
+              <li><span class="num-badge num-badge--sand">→</span><div><strong>Full Acceptance Suite:</strong> Run <span class="mono">make verify-full</span> (Go 1.25 + PostgreSQL) and Playwright source journeys (<span class="mono">05-attach-source</span>, <span class="mono">11-name-bench</span>).</div></li>
+            </ul>
+          </div>
+          <div style="margin-top:2.8mm; padding-top:1.8mm; border-top:0.6pt solid rgba(199,157,98,0.32); font-size:6.9pt; color:#DDD2C0;">
+            Built with generic <span class="mono">release-guide-book</span> · Taste &amp; Art Direction
+          </div>
+        </div>
+      </div>
+
+      <div class="colophon-band">
+        <div style="display:flex; align-items:center; gap:2.8mm;">
+          <div class="brand-chip-lg"><img src="./assets/dawha-mark.png" alt="Dawha" /></div>
+          <div>
+            <div style="font-size:7.9pt; font-weight:700; color:var(--ink);">Dawha (<span class="ar">دَوْحة</span>) Release Monograph · Issue 01 — Archival Sources &amp; Design System</div>
+            <div style="font-size:6.7pt; color:var(--muted);">Built from Dawha DESIGN.md · Noto Kufi Arabic, IBM Plex Sans Arabic &amp; IBM Plex Mono · Paper &amp; Ink.</div>
+          </div>
+        </div>
+        <div class="folio" style="color:var(--red);">08 / 08</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

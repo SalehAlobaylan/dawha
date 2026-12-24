@@ -35,25 +35,38 @@ type CreateSourceInput struct {
 	CitationAR          string `json:"citation_ar"`
 	LocationAR          string `json:"location_ar"`
 	DependencyStatus    string `json:"dependency_status"`
+	License             string `json:"license"`
+	LicenseNote         string `json:"license_note"`
 }
 
 type SourceView struct {
-	ID                  string    `json:"id"`
-	TitleAR             string    `json:"titleAr"`
-	AuthorAR            string    `json:"authorAr,omitempty"`
-	SourceType          string    `json:"sourceType"`
-	PublicationDateFrom string    `json:"publicationDateFrom,omitempty"`
-	PublicationDateTo   string    `json:"publicationDateTo,omitempty"`
-	EditionAR           string    `json:"editionAr,omitempty"`
-	CitationAR          string    `json:"citationAr,omitempty"`
-	LocationAR          string    `json:"locationAr,omitempty"`
-	DependencyStatus    string    `json:"dependencyStatus"`
-	Visibility          string    `json:"visibility"`
-	CreatedBy           string    `json:"createdBy"`
-	CreatedAt           time.Time `json:"createdAt"`
-	UpdatedAt           time.Time `json:"updatedAt"`
-	PassageCount        int       `json:"passageCount"`
-	StatementCount      int       `json:"statementCount"`
+	ID                     string     `json:"id"`
+	TitleAR                string     `json:"titleAr"`
+	AuthorAR               string     `json:"authorAr,omitempty"`
+	SourceType             string     `json:"sourceType"`
+	PublicationDateFrom    string     `json:"publicationDateFrom,omitempty"`
+	PublicationDateTo      string     `json:"publicationDateTo,omitempty"`
+	EditionAR              string     `json:"editionAr,omitempty"`
+	CitationAR             string     `json:"citationAr,omitempty"`
+	LocationAR             string     `json:"locationAr,omitempty"`
+	DependencyStatus       string     `json:"dependencyStatus"`
+	Visibility             string     `json:"visibility"`
+	CreatedBy              string     `json:"createdBy"`
+	CreatedAt              time.Time  `json:"createdAt"`
+	UpdatedAt              time.Time  `json:"updatedAt"`
+	PassageCount           int        `json:"passageCount"`
+	StatementCount         int        `json:"statementCount"`
+	License                string     `json:"license,omitempty"`
+	LicenseNote            string     `json:"licenseNote,omitempty"`
+	ArchivedAt             *time.Time `json:"archivedAt,omitempty"`
+	FileCount              int        `json:"fileCount"`
+	PendingCandidateCount  int        `json:"pendingCandidateCount"`
+	ClaimCount             int        `json:"claimCount"`
+	ReuseClusterCount      int        `json:"reuseClusterCount"`
+	LatestProcessingStatus string     `json:"latestProcessingStatus"`
+	HasAtlasPlate          bool       `json:"hasAtlasPlate"`
+	AtlasPlateKey          string     `json:"atlasPlateKey,omitempty"`
+	ChartFileID            string     `json:"chartFileId,omitempty"`
 }
 
 type SourcePassageInput struct {
@@ -195,13 +208,13 @@ func (s *Service) listSources(ctx context.Context, actorID *uuid.UUID) ([]Source
 	if err := s.ready(); err != nil {
 		return nil, err
 	}
-	query := sourceListQuery + ` WHERE s.visibility = 'public'`
+	query := `SELECT ` + sourceSelectColumns + ` FROM (` + sourceListQuery + ` WHERE (s.visibility = 'public'`
 	args := []any{}
 	if actorID != nil {
 		query += ` OR s.created_by = $1 OR EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = $1 AND ur.role IN ('researcher', 'moderator', 'admin'))`
 		args = append(args, *actorID)
 	}
-	query += ` ORDER BY s.updated_at DESC, s.id`
+	query += `) AND s.archived_at IS NULL) q ORDER BY updated_at DESC, id`
 	rows, err := s.Pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -293,11 +306,21 @@ func (s *Service) CreateSource(ctx context.Context, actorID string, input Create
 		return SourceDetail{}, err
 	}
 	defer tx.Rollback(ctx)
+	meta := map[string]any{}
+	if lic := strings.TrimSpace(input.License); lic != "" {
+		meta["license"] = lic
+	}
+	if note := strings.TrimSpace(input.LicenseNote); note != "" {
+		meta["license_note"] = note
+	}
+	encodedMeta, _ := json.Marshal(meta)
+	normTitle := identity.NormalizeArabicName(input.TitleAR)
+	normAuthor := identity.NormalizeArabicName(input.AuthorAR)
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO sources
-			(id, title_ar, author_ar, source_type, publication_date_from, publication_date_to, edition_ar, citation_ar, location_ar, dependency_status, visibility, created_by)
-		VALUES ($1, $2, NULLIF($3, ''), $4, $5, $6, NULLIF($7, ''), NULLIF($8, ''), NULLIF($9, ''), $10, 'private', $11)
-	`, sourceID, input.TitleAR, input.AuthorAR, input.SourceType, from, to, input.EditionAR, input.CitationAR, input.LocationAR, input.DependencyStatus, actorUUID); err != nil {
+			(id, title_ar, normalized_title_ar, author_ar, normalized_author_ar, source_type, publication_date_from, publication_date_to, edition_ar, citation_ar, location_ar, dependency_status, visibility, metadata, created_by)
+		VALUES ($1, $2, $3, NULLIF($4, ''), NULLIF($5, ''), $6, $7, $8, NULLIF($9, ''), NULLIF($10, ''), NULLIF($11, ''), $12, 'private', $13::jsonb, $14)
+	`, sourceID, input.TitleAR, normTitle, input.AuthorAR, normAuthor, input.SourceType, from, to, input.EditionAR, input.CitationAR, input.LocationAR, input.DependencyStatus, encodedMeta, actorUUID); err != nil {
 		return SourceDetail{}, err
 	}
 	if err := writeAudit(ctx, tx, actorUUID, "source_created", "source", sourceID, nil, input); err != nil {
@@ -645,6 +668,8 @@ func (s *Service) ready() error {
 	return nil
 }
 
+const sourceSelectColumns = `id, title_ar, author_ar, source_type, publication_date_from, publication_date_to, edition_ar, citation_ar, location_ar, dependency_status, visibility, created_by, created_at, updated_at, passage_count, statement_count, license, license_note, archived_at, file_count, pending_candidate_count, claim_count, reuse_cluster_count, latest_processing_status, has_atlas_plate, atlas_plate_key, chart_file_id`
+
 const sourceListQuery = `
 	SELECT s.id, s.title_ar, s.author_ar, s.source_type, s.publication_date_from, s.publication_date_to,
 	       s.edition_ar, s.citation_ar, s.location_ar,
@@ -652,10 +677,35 @@ const sourceListQuery = `
 	         WHEN EXISTS (SELECT 1 FROM source_dependencies sd WHERE sd.source_id = s.id AND sd.status = 'confirmed') THEN 'derived'
 	         WHEN EXISTS (SELECT 1 FROM source_dependencies sd WHERE sd.source_id = s.id AND sd.status = 'needs_review') THEN 'likely_dependent'
 	         ELSE s.dependency_status
-	       END,
+	       END AS dependency_status,
 	       s.visibility, s.created_by, s.created_at, s.updated_at,
-	       (SELECT count(*) FROM source_passages sp WHERE sp.source_id = s.id),
-	       (SELECT count(*) FROM source_statements ss WHERE ss.source_id = s.id)
+	       (SELECT count(*)::int FROM source_passages sp WHERE sp.source_id = s.id) AS passage_count,
+	       (SELECT count(*)::int FROM source_statements ss WHERE ss.source_id = s.id) AS statement_count,
+	       COALESCE(s.metadata->>'license', '') AS license,
+	       COALESCE(s.metadata->>'license_note', '') AS license_note,
+	       s.archived_at,
+	       (SELECT count(*)::int FROM source_files sf WHERE sf.source_id = s.id) AS file_count,
+	       (SELECT count(*)::int FROM source_candidates sc WHERE sc.source_id = s.id AND sc.status IN ('unreviewed', 'needs_review')) AS pending_candidate_count,
+	       (
+	         SELECT count(DISTINCT ev.claim_id)::int FROM (
+	           SELECT ce.claim_id FROM claim_evidence ce
+	           LEFT JOIN source_statements ss ON ss.id = ce.source_statement_id
+	           LEFT JOIN source_passages sp ON sp.id = ce.source_passage_id
+	           WHERE COALESCE(ss.source_id, sp.source_id) = s.id
+	           UNION
+	           SELECT cce.claim_id FROM claim_counter_evidence cce
+	           LEFT JOIN source_statements ss ON ss.id = cce.source_statement_id
+	           LEFT JOIN source_passages sp ON sp.id = cce.source_passage_id
+	           WHERE COALESCE(ss.source_id, sp.source_id) = s.id
+	         ) ev
+	       ) AS claim_count,
+	       (SELECT count(DISTINCT trm.cluster_id)::int FROM text_reuse_members trm JOIN source_passages sp ON sp.id = trm.passage_id WHERE sp.source_id = s.id) AS reuse_cluster_count,
+	       COALESCE((SELECT sf.processing_status FROM source_files sf WHERE sf.source_id = s.id ORDER BY CASE sf.processing_status WHEN 'failed' THEN 0 WHEN 'running' THEN 1 WHEN 'queued' THEN 2 ELSE 3 END, COALESCE(sf.processed_at, sf.created_at) DESC LIMIT 1), 'none') AS latest_processing_status,
+	       COALESCE(s.metadata ? 'plate_key', false) AS has_atlas_plate,
+	       COALESCE(s.metadata->>'plate_key', '') AS atlas_plate_key,
+	       COALESCE((SELECT sf.id::text FROM source_files sf WHERE sf.source_id = s.id AND s.source_type = 'family_document' ORDER BY sf.created_at DESC LIMIT 1), '') AS chart_file_id,
+	       s.normalized_title_ar,
+	       s.normalized_author_ar
 	FROM sources s`
 
 func (s *Service) sourceByID(ctx context.Context, q dbExecutor, sourceID uuid.UUID) (SourceView, error) {
@@ -667,10 +717,11 @@ func (s *Service) sourceByIDAny(ctx context.Context, q dbExecutor, sourceID uuid
 }
 
 func (s *Service) sourceByIDWhere(ctx context.Context, q dbExecutor, sourceID uuid.UUID, publicOnly bool) (SourceView, error) {
-	query := sourceListQuery + ` WHERE s.id = $1`
+	query := `SELECT ` + sourceSelectColumns + ` FROM (` + sourceListQuery + ` WHERE s.id = $1`
 	if publicOnly {
 		query += ` AND s.visibility = 'public'`
 	}
+	query += `) q`
 	item, err := scanSource(q.QueryRow(ctx, query, sourceID))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -687,7 +738,15 @@ func scanSource(row pgx.Row) (SourceView, error) {
 	var from, to pgtype.Date
 	var createdBy pgtype.UUID
 	var createdAt, updatedAt time.Time
-	if err := row.Scan(&item.ID, &item.TitleAR, &author, &item.SourceType, &from, &to, &edition, &citation, &location, &item.DependencyStatus, &item.Visibility, &createdBy, &createdAt, &updatedAt, &item.PassageCount, &item.StatementCount); err != nil {
+	var archivedAt pgtype.Timestamptz
+	if err := row.Scan(
+		&item.ID, &item.TitleAR, &author, &item.SourceType, &from, &to,
+		&edition, &citation, &location, &item.DependencyStatus, &item.Visibility,
+		&createdBy, &createdAt, &updatedAt, &item.PassageCount, &item.StatementCount,
+		&item.License, &item.LicenseNote, &archivedAt, &item.FileCount,
+		&item.PendingCandidateCount, &item.ClaimCount, &item.ReuseClusterCount,
+		&item.LatestProcessingStatus, &item.HasAtlasPlate, &item.AtlasPlateKey, &item.ChartFileID,
+	); err != nil {
 		return SourceView{}, err
 	}
 	item.AuthorAR = textValue(author)
@@ -699,6 +758,10 @@ func scanSource(row pgx.Row) (SourceView, error) {
 	item.CreatedBy = uuidString(createdBy)
 	item.CreatedAt = createdAt
 	item.UpdatedAt = updatedAt
+	if archivedAt.Valid {
+		t := archivedAt.Time
+		item.ArchivedAt = &t
+	}
 	return item, nil
 }
 

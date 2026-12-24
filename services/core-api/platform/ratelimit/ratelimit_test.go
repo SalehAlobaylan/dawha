@@ -143,7 +143,8 @@ func TestClassForChargesTheRightClass(t *testing.T) {
 	}{
 		{http.MethodPost, "/api/v1/auth/login", ClassAuth},
 		{http.MethodPost, "/api/v1/auth/register", ClassAuth},
-		{http.MethodGet, "/api/v1/auth/me", ClassAuth},
+		{http.MethodGet, "/api/v1/auth/me", ClassDefault},
+		{http.MethodGet, "/api/v1/auth/dev/status", ClassDefault},
 		{http.MethodPost, "/api/v1/auth/logout", ClassAuth},
 		{http.MethodPost, "/api/v1/sources/abc/files", ClassUpload},
 		{http.MethodPost, "/api/v1/sources", ClassUpload},

@@ -97,6 +97,125 @@ export interface SourceMetadata {
   updatedAt: string;
   passageCount: number;
   statementCount: number;
+  license?: string;
+  licenseNote?: string;
+  archivedAt?: string;
+  fileCount?: number;
+  pendingCandidateCount?: number;
+  claimCount?: number;
+  reuseClusterCount?: number;
+  latestProcessingStatus?: "queued" | "running" | "failed" | "succeeded" | "none";
+  hasAtlasPlate?: boolean;
+  atlasPlateKey?: string;
+  chartFileId?: string;
+}
+
+export interface SourceListSummary {
+  total: number;
+  privateCount: number;
+  processingActiveCount: number;
+  failedCount: number;
+  pendingCandidatesCount: number;
+  missingLicenseCount: number;
+  derivedCount: number;
+  archivedCount: number;
+}
+
+export interface SourceListResult {
+  items: SourceMetadata[];
+  summary?: SourceListSummary;
+}
+
+export interface UpdateSourceInput {
+  title_ar?: string;
+  author_ar?: string;
+  source_type?: string;
+  publication_date_from?: string;
+  publication_date_to?: string;
+  edition_ar?: string;
+  citation_ar?: string;
+  location_ar?: string;
+  dependency_status?: "unknown" | "independent" | "derived" | "likely_dependent";
+  visibility?: "public" | "private";
+  license?: string;
+  license_note?: string;
+}
+
+export interface DeleteBlockingCounts {
+  claims: number;
+  spatialEvidence: number;
+  questions: number;
+  treeDrafts: number;
+  atlasOccurrences: number;
+  dependencies: number;
+}
+
+export interface SourceUsageView {
+  sourceId: string;
+  claims: Array<{ id: string; predicate: string; status: string; notesAr?: string; subjectType: string; relation: string }>;
+  questions: Array<{ id: string; titleAr: string; status: string }>;
+  chartDrafts: Array<{ id: string; fileId: string; titleAr: string; state: string; treeId?: string }>;
+  spatialEvidenceCount: number;
+  atlasOccurrenceCount: number;
+  atlasPlateKey?: string;
+}
+
+export interface SourceHistoryItem {
+  id: string;
+  actorId?: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  beforeValue?: unknown;
+  afterValue?: unknown;
+  createdAt: string;
+}
+
+export interface LineageOverviewView {
+  dependencies: Array<{
+    id: string;
+    sourceId: string;
+    sourceTitleAr: string;
+    dependsOnSourceId: string;
+    dependsOnSourceTitle: string;
+    dependencyType: string;
+    status: string;
+    confidence: number;
+    evidenceAr?: string;
+    updatedAt: string;
+  }>;
+  reuseClusters: Array<{
+    id: string;
+    memberCount: number;
+    sourceCount: number;
+    sourceIds: string[];
+    sourceTitlesAr: string[];
+    samplePassageAr?: string;
+  }>;
+}
+
+export interface ProcessingQueueItem {
+  fileId: string;
+  sourceId: string;
+  sourceTitleAr: string;
+  sourceType: string;
+  originalFilenameAr: string;
+  mimeType: string;
+  byteSize: number;
+  fileStatus: "queued" | "running" | "succeeded" | "failed";
+  processingError?: string;
+  runId?: string;
+  runKind?: string;
+  runStatus?: string;
+  pageCount: number;
+  passageCount: number;
+  candidateCount: number;
+  nameReadingRunId?: string;
+  nameReadingStatus?: string;
+  nameReadingStage?: string;
+  detectedNames: number;
+  namedCount: number;
+  updatedAt: string;
 }
 
 export interface SourcePassage {
@@ -1778,6 +1897,8 @@ export interface CreateSourceInput {
   citation_ar?: string;
   location_ar?: string;
   dependency_status?: "unknown" | "independent" | "derived" | "likely_dependent";
+  license?: string;
+  license_note?: string;
 }
 
 export interface CreatePassageInput {

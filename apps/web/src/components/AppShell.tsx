@@ -1,49 +1,77 @@
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
   ClipboardCheck,
   Compass,
   GitBranch,
   LayoutDashboard,
-  LockKeyhole,
+  LoaderCircle,
+  LogIn,
+  LogOut,
   Map,
   Menu,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
+  WifiOff,
   X,
 } from "lucide-react";
 import { useState } from "react";
 import { BrandMark } from "./BrandMark";
-import { fetchSessionStatus, fetchResearchAccess } from "../lib/api";
+import { logoutSession } from "../lib/api";
+import { AUTH_SESSION_QUERY_KEY, invalidateAuthSession, useAuthSession } from "../lib/use-auth-session";
 
 const workspaceNavigation = [
   { to: "/", label: "الرئيسية", icon: LayoutDashboard },
   { to: "/tree", label: "أشجاري", icon: GitBranch },
   { to: "/places", label: "الخريطة الجغرافية", icon: Map },
+  { to: "/sources", label: "المصادر", icon: BookOpen },
 ];
 
 const discoveryNavigation = [
   { to: "/explore", label: "تصفح الأشجار", icon: Compass },
-  { to: "/sources", label: "المصادر", icon: BookOpen },
 ];
 
 export function AppShell() {
+  const queryClient = useQueryClient();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const searchStr = useRouterState({ select: (state) => state.location.searchStr });
   const fromExplore = useRouterState({ select: (state) => (state.location.search as { from?: string }).from === "explore" && state.location.pathname.startsWith("/tree/") });
-  const session = useQuery({ queryKey: ["workspace-session"], queryFn: fetchSessionStatus, staleTime: 60000, enabled: pathname !== "/login" && !pathname.startsWith("/invitation/") });
-  // The workspace's own lane flags: a moderation reviewer's two surfaces
-  // ride the app shell's own sidebar, gated by the reviewer's own roles.
-  const researchAccess = useQuery({ queryKey: ["research-access"], queryFn: fetchResearchAccess, staleTime: 60000, enabled: session.data === true });
+  const isStandaloneAuthRoute = pathname === "/login" || pathname.startsWith("/invitation/");
 
-  if (pathname === "/login" || pathname.startsWith("/invitation/")) {
+  const auth = useAuthSession({ enabled: !isStandaloneAuthRoute });
+
+  if (isStandaloneAuthRoute) {
     return <Outlet />;
   }
 
+  const loginReturnTo = pathname && pathname !== "/" ? `${pathname}${searchStr ?? ""}` : undefined;
+
+  const handleLogout = async () => {
+    setSigningOut(true);
+    try {
+      await logoutSession();
+      queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+      await invalidateAuthSession(queryClient);
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
   const navLink = ({ to, label, icon: Icon }: typeof workspaceNavigation[number]) => {
-    const active = to === "/" ? pathname === "/" : to === "/tree" ? !fromExplore && (pathname.startsWith("/tree") || pathname.startsWith("/names") || pathname === "/import") : to === "/explore" ? pathname === to || fromExplore : pathname === to || pathname.startsWith(`${to}/`);
+    const active = to === "/"
+      ? pathname === "/"
+      : to === "/tree"
+        ? !fromExplore && (pathname.startsWith("/tree") || pathname.startsWith("/names") || pathname === "/import")
+        : to === "/explore"
+          ? pathname === to || fromExplore
+          : to === "/sources"
+            ? pathname === "/sources" || pathname.startsWith("/sources/") || pathname === "/jobs" || pathname === "/data-hygiene"
+            : pathname === to || pathname.startsWith(`${to}/`);
     return <Link key={to} to={to} activeOptions={{ exact: true }} aria-current={active ? pathname === to ? "page" : "location" : undefined} className={`nav-link${active ? " nav-link-active" : ""}`} onClick={() => setMobileOpen(false)}><Icon size={18} strokeWidth={active ? 2.2 : 1.7} /><span>{label}</span></Link>;
   };
 
@@ -69,7 +97,23 @@ export function AppShell() {
               <small>بيئة بحث النسب</small>
             </span>
           </Link>
-          <span className="workspace-chip">مساحة نجم</span>
+          {auth.status === "authenticated" && auth.user ? (
+            <Link to="/login" className="workspace-chip workspace-chip-active" onClick={() => setMobileOpen(false)}>
+              <span>{auth.user.display_name_ar}</span>
+              <small>{auth.roleLabel}</small>
+            </Link>
+          ) : auth.status === "loading" ? (
+            <span className="workspace-chip workspace-chip-loading">جارٍ التحقق من الجلسة…</span>
+          ) : auth.status === "error" ? (
+            <button type="button" className="workspace-chip workspace-chip-offline" onClick={() => auth.refetch()}>
+              <WifiOff size={11} />
+              <span>الخادم غير متصل · أعد الفحص</span>
+            </button>
+          ) : (
+            <Link to="/login" search={loginReturnTo ? { returnTo: loginReturnTo } : undefined} className="workspace-chip workspace-chip-guest" onClick={() => setMobileOpen(false)}>
+              تصفح كزائر · سجّل الدخول
+            </Link>
+          )}
         </div>
 
         <section className="sidebar-group sidebar-workspace" aria-labelledby="workspace-nav-heading">
@@ -89,7 +133,7 @@ export function AppShell() {
           <nav className="secondary-nav" aria-label="البحث">{navLink({ to: "/research", label: "مكتب البحث", icon: Sparkles })}{navLink({ to: "/search", label: "البحث والفهرس", icon: Search })}</nav>
         </section>
 
-        {researchAccess.data?.canReview ? (
+        {auth.canReview ? (
           <section className="sidebar-group sidebar-admin" aria-labelledby="admin-nav-heading">
             <h2 id="admin-nav-heading" className="sidebar-section-label">الإدارة</h2>
             <nav className="secondary-nav" aria-label="الإدارة">{navLink({ to: "/region-workbench", label: "ورشة القبائل", icon: ClipboardCheck })}</nav>
@@ -104,7 +148,46 @@ export function AppShell() {
           <Link to="/research" search={{ create: true }} className="sidebar-research-link" onClick={() => setMobileOpen(false)}>
             <Plus size={16} /><span>بحث جديد</span>
           </Link>
-          <Link className="sidebar-settings" to="/login" onClick={() => setMobileOpen(false)}><LockKeyhole size={16} /><span>{session.data ? "الحساب · متصل" : "تسجيل الدخول"}</span></Link>
+
+          {auth.status === "authenticated" && auth.user ? (
+            <div className="sidebar-account-card">
+              <Link to="/login" className="sidebar-account-link" onClick={() => setMobileOpen(false)}>
+                <span className="sidebar-account-avatar" aria-hidden="true">
+                  {auth.initial}
+                  <i className="account-status-dot" />
+                </span>
+                <span className="sidebar-account-meta">
+                  <strong>{auth.user.display_name_ar}</strong>
+                  <small>{auth.roleLabel} · متصل</small>
+                </span>
+              </Link>
+              <button
+                type="button"
+                className="sidebar-account-logout"
+                onClick={handleLogout}
+                disabled={signingOut}
+                title="تسجيل الخروج"
+                aria-label="تسجيل الخروج"
+              >
+                {signingOut ? <LoaderCircle size={14} className="spin" /> : <LogOut size={14} />}
+              </button>
+            </div>
+          ) : auth.status === "error" ? (
+            <button type="button" className="sidebar-offline-retry" onClick={() => auth.refetch()} disabled={auth.isFetching}>
+              <RefreshCw size={14} className={auth.isFetching ? "spin" : ""} />
+              <span>تعذر التحقق من الجلسة · أعد المحاولة</span>
+            </button>
+          ) : (
+            <Link
+              className="sidebar-login-cta"
+              to="/login"
+              search={loginReturnTo ? { returnTo: loginReturnTo } : undefined}
+              onClick={() => setMobileOpen(false)}
+            >
+              <LogIn size={15} />
+              <span>{auth.status === "loading" ? "جارٍ التحقق…" : "تسجيل الدخول"}</span>
+            </Link>
+          )}
         </div>
       </aside>
       <main className="main-shell">
@@ -113,7 +196,21 @@ export function AppShell() {
             <BrandMark />
             <strong>دَوْحة</strong>
           </Link>
-          <Link to="/login" className="avatar avatar-small" aria-label={session.data ? "الحساب · متصل" : "تسجيل الدخول"}>م</Link>
+          {auth.status === "authenticated" && auth.user ? (
+            <Link to="/login" className="avatar avatar-small avatar-signed-in" aria-label={`الحساب · ${auth.user.display_name_ar}`}>
+              {auth.initial}
+              <i className="account-status-dot" aria-hidden="true" />
+            </Link>
+          ) : (
+            <Link
+              to="/login"
+              search={loginReturnTo ? { returnTo: loginReturnTo } : undefined}
+              className="topbar-login-button topbar-login-compact"
+            >
+              <LogIn size={14} />
+              <span>دخول</span>
+            </Link>
+          )}
         </div>
         <Outlet />
       </main>

@@ -1,25 +1,38 @@
+import type { ReactNode } from "react";
+
 interface SectionHeadingProps {
   eyebrow: string;
   title: string;
   description?: string;
-  action?: string;
+  subtitle?: string;
+  action?: ReactNode;
   onAction?: () => void;
 }
 
-export function SectionHeading({ eyebrow, title, description, action, onAction }: SectionHeadingProps) {
+export function SectionHeading({
+  eyebrow,
+  title,
+  description,
+  subtitle,
+  action,
+  onAction,
+}: SectionHeadingProps) {
+  const copy = description ?? subtitle;
   return (
     <div className="section-heading">
       <div>
         <div className="eyebrow">{eyebrow}</div>
         <h2>{title}</h2>
-        {description ? <p>{description}</p> : null}
+        {copy ? <p>{copy}</p> : null}
       </div>
-      {action ? (
+      {typeof action === "string" ? (
         <button className="text-button" type="button" onClick={onAction}>
           {action}
           <ArrowIcon />
         </button>
-      ) : null}
+      ) : (
+        action ?? null
+      )}
     </div>
   );
 }

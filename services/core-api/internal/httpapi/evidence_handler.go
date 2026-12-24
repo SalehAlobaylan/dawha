@@ -1,7 +1,10 @@
 package httpapi
 
 import (
+	"log/slog"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/SalehAlobaylan/dawha/services/core-api/internal/auth"
 	"github.com/SalehAlobaylan/dawha/services/core-api/internal/evidence"
@@ -19,18 +22,134 @@ func (h evidenceHandler) listSources(w http.ResponseWriter, r *http.Request) {
 			actorID = user.ID
 		}
 	}
-	var items []evidence.SourceView
-	var err error
-	if actorID == "" {
-		items, err = h.Service.ListSources(r.Context())
-	} else {
-		items, err = h.Service.ListSourcesForActor(r.Context(), actorID)
+	q := r.URL.Query()
+	filter := evidence.ListSourcesFilter{
+		Query:            q.Get("q"),
+		SourceType:       q.Get("type"),
+		Visibility:       q.Get("visibility"),
+		DependencyStatus: q.Get("dependency_status"),
+		ProcessingStatus: q.Get("processing_status"),
+		IncludeArchived:  q.Get("include_archived") == "true",
+		Sort:             q.Get("sort"),
 	}
+	if raw := strings.TrimSpace(q.Get("missing_license")); raw == "true" || raw == "false" {
+		val := raw == "true"
+		filter.MissingLicense = &val
+	}
+	if raw := strings.TrimSpace(q.Get("limit")); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil {
+			filter.Limit = parsed
+		}
+	}
+	if raw := strings.TrimSpace(q.Get("offset")); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil {
+			filter.Offset = parsed
+		}
+	}
+	result, err := h.Service.ListSourcesFiltered(r.Context(), actorID, filter)
+	if err != nil {
+		writeEvidenceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (h evidenceHandler) updateSource(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.requireUser(w, r)
+	if !ok {
+		return
+	}
+	var input evidence.UpdateSourceInput
+	if !decodeRequest(w, r, &input) {
+		return
+	}
+	result, err := h.Service.UpdateSource(r.Context(), r.PathValue("sourceID"), user.ID, input)
+	if err != nil {
+		writeEvidenceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (h evidenceHandler) archiveSource(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.requireUser(w, r)
+	if !ok {
+		return
+	}
+	result, err := h.Service.SetSourceArchived(r.Context(), r.PathValue("sourceID"), user.ID, true)
+	if err != nil {
+		writeEvidenceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (h evidenceHandler) unarchiveSource(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.requireUser(w, r)
+	if !ok {
+		return
+	}
+	result, err := h.Service.SetSourceArchived(r.Context(), r.PathValue("sourceID"), user.ID, false)
+	if err != nil {
+		writeEvidenceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (h evidenceHandler) deleteSource(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.requireUser(w, r)
+	if !ok {
+		return
+	}
+	if err := h.Service.DeleteSource(r.Context(), r.PathValue("sourceID"), user.ID); err != nil {
+		writeEvidenceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"deleted": true})
+}
+
+func (h evidenceHandler) getSourceUsage(w http.ResponseWriter, r *http.Request) {
+	actorID := ""
+	if h.Auth != nil {
+		if user, err := h.Auth.UserFromRequest(r.Context(), r); err == nil {
+			actorID = user.ID
+		}
+	}
+	result, err := h.Service.GetSourceUsage(r.Context(), r.PathValue("sourceID"), actorID)
+	if err != nil {
+		writeEvidenceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (h evidenceHandler) getSourceHistory(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.requireUser(w, r)
+	if !ok {
+		return
+	}
+	items, err := h.Service.GetSourceHistory(r.Context(), r.PathValue("sourceID"), user.ID)
 	if err != nil {
 		writeEvidenceError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (h evidenceHandler) getLineageOverview(w http.ResponseWriter, r *http.Request) {
+	actorID := ""
+	if h.Auth != nil {
+		if user, err := h.Auth.UserFromRequest(r.Context(), r); err == nil {
+			actorID = user.ID
+		}
+	}
+	result, err := h.Service.GetLineageOverview(r.Context(), actorID)
+	if err != nil {
+		writeEvidenceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
 }
 
 func (h evidenceHandler) getSource(w http.ResponseWriter, r *http.Request) {
@@ -309,6 +428,13 @@ func (h evidenceHandler) requireUser(w http.ResponseWriter, r *http.Request) (au
 }
 
 func writeEvidenceError(w http.ResponseWriter, err error) {
+	if conflict, ok := evidence.AsDeleteConflict(err); ok {
+		writeJSON(w, http.StatusConflict, map[string]any{
+			"error":    conflict.Error(),
+			"blocking": conflict.Blocking,
+		})
+		return
+	}
 	status := http.StatusInternalServerError
 	message := "evidence operation failed"
 	switch err {
@@ -327,6 +453,8 @@ func writeEvidenceError(w http.ResponseWriter, err error) {
 	case evidence.ErrDatabaseUnavailable:
 		status = http.StatusServiceUnavailable
 		message = "evidence service is not configured"
+	default:
+		slog.Error("evidence operation failed", "error", err)
 	}
 	writeJSON(w, status, map[string]string{"error": message})
 }

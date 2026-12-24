@@ -72,3 +72,45 @@ func TestDevQuickSignInReportsMissingDatabaseAfterLocalChecks(t *testing.T) {
 		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusServiceUnavailable)
 	}
 }
+
+func TestDevQuickSignInRejectsUnsupportedRole(t *testing.T) {
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/dev/quick-sign-in", strings.NewReader(`{"role":"admin"}`))
+	request.Host = "localhost:8080"
+	request.RemoteAddr = "127.0.0.1:1234"
+	request.Header.Set("Origin", "http://localhost:5173")
+	request.Header.Set("Content-Type", "application/json")
+	recorder := httptest.NewRecorder()
+
+	Handler{Service: NewService(nil)}.DevQuickSignIn(recorder, request)
+
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusBadRequest)
+	}
+}
+
+func TestDevQuickSignInStatusRequiresLoopbackAndReportsPresets(t *testing.T) {
+	remote := httptest.NewRequest(http.MethodGet, "/api/v1/auth/dev/status", nil)
+	remote.Host = "localhost:8080"
+	remote.RemoteAddr = "192.0.2.10:1234"
+	remoteRecorder := httptest.NewRecorder()
+	Handler{Service: NewService(nil)}.DevQuickSignInStatus(remoteRecorder, remote)
+	if remoteRecorder.Code != http.StatusNotFound {
+		t.Fatalf("remote status = %d, want %d", remoteRecorder.Code, http.StatusNotFound)
+	}
+
+	local := httptest.NewRequest(http.MethodGet, "/api/v1/auth/dev/status", nil)
+	local.Host = "localhost:8080"
+	local.RemoteAddr = "127.0.0.1:1234"
+	local.Header.Set("Origin", "http://localhost:5173")
+	localRecorder := httptest.NewRecorder()
+	Handler{Service: NewService(nil)}.DevQuickSignInStatus(localRecorder, local)
+	if localRecorder.Code != http.StatusOK {
+		t.Fatalf("local status = %d, want %d", localRecorder.Code, http.StatusOK)
+	}
+	body := localRecorder.Body.String()
+	for _, token := range []string{`"enabled":true`, `"database_ready":false`, `"registered"`, `"researcher"`, `"moderator"`} {
+		if !strings.Contains(body, token) {
+			t.Fatalf("dev status body missing %s: %s", token, body)
+		}
+	}
+}

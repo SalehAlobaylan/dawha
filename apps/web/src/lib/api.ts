@@ -1638,21 +1638,140 @@ export async function linkDisputeClaim(disputeId: string, input: DisputeClaimInp
   return (await response.json()) as DisputeDetail;
 }
 
-export async function fetchSources(): Promise<SourceMetadata[]> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/sources`, { credentials: "include", signal: AbortSignal.timeout(3000) });
+export interface FetchSourcesParams {
+  q?: string;
+  type?: string;
+  visibility?: string;
+  dependencyStatus?: string;
+  processingStatus?: string;
+  missingLicense?: boolean;
+  includeArchived?: boolean;
+  sort?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export async function fetchSourcesList(params: FetchSourcesParams = {}): Promise<import("../types").SourceListResult> {
+  const query = new URLSearchParams();
+  if (params.q?.trim()) query.set("q", params.q.trim());
+  if (params.type) query.set("type", params.type);
+  if (params.visibility) query.set("visibility", params.visibility);
+  if (params.dependencyStatus) query.set("dependency_status", params.dependencyStatus);
+  if (params.processingStatus) query.set("processing_status", params.processingStatus);
+  if (params.missingLicense !== undefined) query.set("missing_license", String(params.missingLicense));
+  if (params.includeArchived) query.set("include_archived", "true");
+  if (params.sort) query.set("sort", params.sort);
+  if (params.limit !== undefined) query.set("limit", String(params.limit));
+  if (params.offset !== undefined) query.set("offset", String(params.offset));
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  const response = await fetch(`${apiBaseUrl}/api/v1/sources${suffix}`, { credentials: "include", signal: AbortSignal.timeout(6000) });
   if (!response.ok) {
     throw new ApiError(await readErrorMessage(response), response.status);
   }
-  const payload = (await response.json()) as { items?: SourceMetadata[] };
-  return payload.items ?? [];
+  const payload = (await response.json()) as { items?: SourceMetadata[]; summary?: import("../types").SourceListSummary };
+  return { items: payload.items ?? [], summary: payload.summary };
+}
+
+export async function fetchSources(): Promise<SourceMetadata[]> {
+  const result = await fetchSourcesList();
+  return result.items;
 }
 
 export async function fetchSource(sourceId: string): Promise<SourceDetail> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/sources/${sourceId}`, { credentials: "include", signal: AbortSignal.timeout(3000) });
+  const response = await fetch(`${apiBaseUrl}/api/v1/sources/${sourceId}`, { credentials: "include", signal: AbortSignal.timeout(4000) });
   if (!response.ok) {
     throw new ApiError(await readErrorMessage(response), response.status);
   }
   return (await response.json()) as SourceDetail;
+}
+
+export async function updateSource(sourceId: string, input: import("../types").UpdateSourceInput): Promise<SourceDetail> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/sources/${encodeURIComponent(sourceId)}`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) {
+    throw new ApiError(await readErrorMessage(response), response.status);
+  }
+  return (await response.json()) as SourceDetail;
+}
+
+export async function archiveSource(sourceId: string, archived: boolean): Promise<SourceDetail> {
+  const action = archived ? "archive" : "unarchive";
+  const response = await fetch(`${apiBaseUrl}/api/v1/sources/${encodeURIComponent(sourceId)}/${action}`, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await readErrorMessage(response), response.status);
+  }
+  return (await response.json()) as SourceDetail;
+}
+
+export class SourceDeleteConflictError extends ApiError {
+  blocking: import("../types").DeleteBlockingCounts;
+  constructor(message: string, blocking: import("../types").DeleteBlockingCounts) {
+    super(message, 409);
+    this.name = "SourceDeleteConflictError";
+    this.blocking = blocking;
+  }
+}
+
+export async function deleteSource(sourceId: string): Promise<void> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/sources/${encodeURIComponent(sourceId)}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  if (!response.ok) {
+    if (response.status === 409) {
+      const body = (await response.json().catch(() => ({}))) as { error?: string; blocking?: import("../types").DeleteBlockingCounts };
+      if (body.blocking) {
+        throw new SourceDeleteConflictError(body.error ?? "تعذر حذف المصدر لوجود استشهادات مرتبطة به.", body.blocking);
+      }
+    }
+    throw new ApiError(await readErrorMessage(response), response.status);
+  }
+}
+
+export async function fetchSourceUsage(sourceId: string): Promise<import("../types").SourceUsageView> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/sources/${encodeURIComponent(sourceId)}/usage`, { credentials: "include", signal: AbortSignal.timeout(6000) });
+  if (!response.ok) {
+    throw new ApiError(await readErrorMessage(response), response.status);
+  }
+  return (await response.json()) as import("../types").SourceUsageView;
+}
+
+export async function fetchSourceHistory(sourceId: string): Promise<import("../types").SourceHistoryItem[]> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/sources/${encodeURIComponent(sourceId)}/history`, { credentials: "include", signal: AbortSignal.timeout(6000) });
+  if (!response.ok) {
+    throw new ApiError(await readErrorMessage(response), response.status);
+  }
+  const payload = (await response.json()) as { items?: import("../types").SourceHistoryItem[] };
+  return payload.items ?? [];
+}
+
+export async function fetchSourceLineageOverview(): Promise<import("../types").LineageOverviewView> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/sources/lineage-overview`, { credentials: "include", signal: AbortSignal.timeout(8000) });
+  if (!response.ok) {
+    throw new ApiError(await readErrorMessage(response), response.status);
+  }
+  return (await response.json()) as import("../types").LineageOverviewView;
+}
+
+export async function fetchProcessingQueue(params: { status?: string; sourceId?: string; limit?: number } = {}): Promise<import("../types").ProcessingQueueItem[]> {
+  const query = new URLSearchParams();
+  if (params.status) query.set("status", params.status);
+  if (params.sourceId) query.set("source_id", params.sourceId);
+  if (params.limit !== undefined) query.set("limit", String(params.limit));
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  const response = await fetch(`${apiBaseUrl}/api/v1/source-processing/queue${suffix}`, { credentials: "include", cache: "no-store", signal: AbortSignal.timeout(8000) });
+  if (!response.ok) {
+    throw new ApiError(await readErrorMessage(response), response.status);
+  }
+  const payload = (await response.json()) as { items?: import("../types").ProcessingQueueItem[] };
+  return payload.items ?? [];
 }
 
 export async function fetchSourceDependencies(sourceId: string): Promise<SourceDependencyGraph> {
@@ -2018,6 +2137,182 @@ export async function uploadSourceFile(sourceId: string, file: File): Promise<So
     throw new ApiError(await readErrorMessage(response), response.status);
   }
   return (await response.json()) as SourceFile;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  display_name_ar: string;
+  created_at?: string;
+}
+
+export interface AuthSession {
+  user: AuthUser;
+  roles: string[];
+}
+
+export type DevQuickSignInRole = "registered" | "researcher" | "moderator";
+
+export interface DevQuickSignInPreset {
+  role: DevQuickSignInRole;
+  email: string;
+  display_name_ar: string;
+  roles: string[];
+}
+
+export interface DevQuickSignInStatus {
+  enabled: boolean;
+  database_ready: boolean;
+  presets: DevQuickSignInPreset[];
+}
+
+export function localizeAuthError(rawMessage: string, status?: number): string {
+  const normalized = rawMessage.trim().toLowerCase();
+  if (status === 429 || normalized.includes("rate limit") || normalized.includes("too many")) {
+    return "محاولات كثيرة خلال وقت قصير. انتظر قليلاً ثم أعد المحاولة.";
+  }
+  if (normalized.includes("invalid email or password") || normalized.includes("invalid credentials")) {
+    return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+  }
+  if (normalized.includes("email is already registered")) {
+    return "هذا البريد الإلكتروني مسجل مسبقاً. جرّب تسجيل الدخول.";
+  }
+  if (normalized.includes("at least 12 characters")) {
+    return "يجب أن تتكون كلمة المرور من 12 حرفاً على الأقل.";
+  }
+  if (normalized.includes("email and display name are required")) {
+    return "يرجى إدخال البريد الإلكتروني والاسم بالعربية.";
+  }
+  if (normalized.includes("authentication is not configured") || normalized.includes("database is unavailable")) {
+    return "خدمة المصادقة أو قاعدة البيانات غير جاهزة حالياً في Core API.";
+  }
+  if (normalized.includes("local reviewer account is unavailable")) {
+    return "حساب التجربة المحلي غير متاح حالياً في قاعدة البيانات.";
+  }
+  if (normalized.includes("unsupported local quick sign-in role")) {
+    return "الدور المحلي المطلوب غير مدعوم.";
+  }
+  if (normalized.includes("valid json is required")) {
+    return "بيانات الطلب غير مكتملة. تحقق من الحقول وأعد المحاولة.";
+  }
+  if (status === 404) {
+    return "الدخول المحلي السريع غير مفعّل في خدمة Core API.";
+  }
+  if (status === 503) {
+    return "الخدمة غير متاحة مؤقتاً. تأكد من تشغيل Core API وقاعدة البيانات.";
+  }
+  return rawMessage || "تعذر إكمال العملية. حاول مرة أخرى.";
+}
+
+async function readAuthError(response: Response): Promise<ApiError> {
+  let raw = "";
+  try {
+    const contentType = response.headers.get("content-type") ?? "";
+    if (contentType.includes("application/json")) {
+      const body = (await response.json()) as { error?: string };
+      raw = body.error ?? "";
+    } else {
+      raw = (await response.text()).trim();
+    }
+  } catch {
+    raw = "";
+  }
+  return new ApiError(localizeAuthError(raw, response.status), response.status);
+}
+
+export async function fetchCurrentSession(): Promise<AuthSession | null> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/auth/me`, {
+    credentials: "include",
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+  });
+  if (response.status === 401) return null;
+  if (!response.ok) throw await readAuthError(response);
+  const payload = (await response.json()) as { user?: AuthUser; roles?: string[] };
+  if (!payload.user) return null;
+  return { user: payload.user, roles: payload.roles ?? [] };
+}
+
+async function verifyPersistedSession(fallback: AuthSession): Promise<AuthSession> {
+  const verified = await fetchCurrentSession();
+  if (!verified) {
+    throw new ApiError(
+      "تم التحقق من الحساب، لكن المتصفح لم يحفظ ملف الجلسة. تأكد من فتح الواجهة عبر نفس نطاق localhost المضبوط في الخادم.",
+      401,
+    );
+  }
+  return verified.user ? verified : fallback;
+}
+
+export async function loginWithPassword(input: { email: string; password: string }): Promise<AuthSession> {
+  if (!apiBaseUrl && !import.meta.env.DEV) {
+    throw new ApiError("لم يُضبط عنوان خدمة Core API لهذه النسخة.", 503);
+  }
+  const response = await fetch(`${apiBaseUrl}/api/v1/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ email: input.email.trim(), password: input.password }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw await readAuthError(response);
+  const payload = (await response.json()) as { user: AuthUser; roles?: string[] };
+  return verifyPersistedSession({ user: payload.user, roles: payload.roles ?? [] });
+}
+
+export async function registerAccount(input: { email: string; display_name_ar: string; password: string }): Promise<AuthSession> {
+  if (!apiBaseUrl && !import.meta.env.DEV) {
+    throw new ApiError("لم يُضبط عنوان خدمة Core API لهذه النسخة.", 503);
+  }
+  const response = await fetch(`${apiBaseUrl}/api/v1/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({
+      email: input.email.trim(),
+      display_name_ar: input.display_name_ar.trim(),
+      password: input.password,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw await readAuthError(response);
+  const payload = (await response.json()) as { user: AuthUser; roles?: string[] };
+  return verifyPersistedSession({ user: payload.user, roles: payload.roles ?? ["registered"] });
+}
+
+export async function logoutSession(): Promise<void> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/auth/logout`, {
+    method: "POST",
+    credentials: "include",
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok && response.status !== 401) {
+    throw await readAuthError(response);
+  }
+}
+
+export async function fetchDevQuickSignInStatus(): Promise<DevQuickSignInStatus | null> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/auth/dev/status`, {
+    credentials: "include",
+    cache: "no-store",
+    signal: AbortSignal.timeout(4000),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw await readAuthError(response);
+  return (await response.json()) as DevQuickSignInStatus;
+}
+
+export async function devQuickSignIn(role: DevQuickSignInRole = "registered"): Promise<AuthSession> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/auth/dev/quick-sign-in`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ role }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw await readAuthError(response);
+  const payload = (await response.json()) as { user: AuthUser; roles?: string[] };
+  return verifyPersistedSession({ user: payload.user, roles: payload.roles ?? [role] });
 }
 
 export async function fetchSessionStatus(): Promise<boolean> {

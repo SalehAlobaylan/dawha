@@ -54,7 +54,7 @@ function ReferenceSection({ title, items, empty, kind }: { title: string; items:
 }
 
 function SelectedSummary({ item, kind }: { item: DictionaryIndexItem; kind: DictionaryKind }) {
-  if (kind === "sources") return <div className="dictionary-detail-empty"><BookOpen size={20} /><strong>{item.nameAr}</strong><span>افتح مكتبة المصادر لقراءة المقاطع والعبارات المرتبطة.</span><Link to="/sources" search={{ sourceId: item.id }} className="inline-link">افتح المصدر <ChevronLeft size={14} /></Link></div>;
+  if (kind === "sources") return <div className="dictionary-detail-empty"><BookOpen size={20} /><strong>{item.nameAr}</strong><span>افتح سجل المصدر لإدارة ملفاته وقراءة المقاطع والعبارات المرتبطة.</span><Link to="/sources/$sourceId" params={{ sourceId: item.id }} className="inline-link">افتح المصدر <ChevronLeft size={14} /></Link></div>;
   if (kind === "questions") return <div className="dictionary-detail-empty"><CircleHelp size={20} /><strong>{item.nameAr}</strong><span>افتح مساحة الأسئلة لمتابعة الحالة والملاحظات والروابط.</span><Link to="/research/$questionId" params={{ questionId: item.id }} className="inline-link">افتح السؤال <ChevronLeft size={14} /></Link></div>;
   return <div className="dictionary-detail-empty"><GitBranch size={20} /><strong>{item.nameAr}</strong><span>هذا الفهرس يقودك إلى البحث حيث تظهر العلاقات والأدلة.</span><Link to="/research" search={{ view: "evidence", q: item.nameAr, entityType: kind === "branches" ? "branch" : undefined, entityId: kind === "branches" ? item.id : undefined }} className="inline-link">افتح البحث <ChevronLeft size={14} /></Link></div>;
 }
@@ -88,7 +88,7 @@ function dictionaryError(error: unknown): string {
 
 
 function ReferenceLink({ item, kind }: { item: DictionaryReference; kind: DictionaryKind }) {
-  if (kind === "sources") return <Link to="/sources" search={{ sourceId: item.id }}>{item.nameAr}</Link>;
+  if (kind === "sources") return <Link to="/sources/$sourceId" params={{ sourceId: item.id }}>{item.nameAr}</Link>;
   if (kind === "branches") return <Link to="/research" search={{ view: "evidence", entityType: "branch", entityId: item.id, q: item.nameAr }}>{item.nameAr}</Link>;
   return <Link to="/search" search={{ view: "index", kind, id: item.id }}>{item.nameAr}</Link>;
 }

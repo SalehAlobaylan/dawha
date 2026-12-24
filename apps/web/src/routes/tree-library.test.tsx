@@ -9,7 +9,7 @@ import * as api from "../lib/api";
 import { demoDashboard } from "../data/demo";
 import type { ChartLibraryItem, TreeSummary } from "../types";
 
-vi.mock("../lib/api", async (original) => ({ ...await original<typeof import("../lib/api")>(), fetchChartLibrary: vi.fn(), fetchPublicTrees: vi.fn(), fetchWorkspaceTrees: vi.fn(), fetchPublishedTrees: vi.fn(), fetchSessionStatus: vi.fn(), fetchLatestNameReadingRun: vi.fn(), fetchDashboard: vi.fn(), fetchSources: vi.fn(), readSourceTreeSuggestions: vi.fn(), createSourceTreeDraft: vi.fn() }));
+vi.mock("../lib/api", async (original) => ({ ...await original<typeof import("../lib/api")>(), fetchChartLibrary: vi.fn(), fetchPublicTrees: vi.fn(), fetchWorkspaceTrees: vi.fn(), fetchPublishedTrees: vi.fn(), fetchSessionStatus: vi.fn(), fetchLatestNameReadingRun: vi.fn(), fetchDashboard: vi.fn(), fetchSources: vi.fn(), fetchSourcesList: vi.fn(), fetchResearchAccess: vi.fn(), readSourceTreeSuggestions: vi.fn(), createSourceTreeDraft: vi.fn() }));
 vi.mock("../components/SourceSuggestionReview", () => ({ SourceSuggestionReview: ({ fileId, onClose, onContinue, initialQueueMode }: { fileId: string; onClose: () => void; onContinue?: () => void; initialQueueMode?: string }) => <div role="dialog" aria-label="مراجعة الأسماء" data-queue={initialQueueMode}>{fileId}<button onClick={onClose}>إغلاق المراجعة</button><button onClick={onContinue}>الوصلات والشجرة</button></div> }));
 const charts: ChartLibraryItem[] = Array.from({ length: 8 }, (_, i) => ({ sourceId: `source-${i}`, fileId: `file-${i}`, titleAr: `مشجر الأسرة ${i + 1}`, filename: `chart-${i + 1}.pdf`, visibility: "private", canReview: true, updatedAt: "2026-10-28", processingStatus: "succeeded", totalNames: 10, pendingNames: i === 7 ? 0 : 8, deferredNames: i === 7 ? 2 : 0, reviewedNames: 2, draftId: i === 7 ? "saved-draft" : undefined }));
 const tree = { id: "digital-1", name: "شجرة رقمية محفوظة", description: "", visibility: "private", latestState: "draft", people: 4, relationships: 3 } as TreeSummary;
@@ -19,6 +19,8 @@ beforeEach(() => {
   vi.mocked(api.fetchChartLibrary).mockResolvedValue(charts);
   vi.mocked(api.fetchDashboard).mockResolvedValue(demoDashboard);
   vi.mocked(api.fetchSources).mockResolvedValue([]);
+  vi.mocked(api.fetchSourcesList).mockResolvedValue({ items: [], summary: { total: 0, privateCount: 0, processingActiveCount: 0, failedCount: 0, pendingCandidatesCount: 0, missingLicenseCount: 0, derivedCount: 0, archivedCount: 0 } });
+  vi.mocked(api.fetchResearchAccess).mockResolvedValue({ signedIn: true, canReview: true, canMerge: false });
   vi.mocked(api.fetchPublicTrees).mockResolvedValue([tree]);
   vi.mocked(api.fetchWorkspaceTrees).mockResolvedValue([tree]);
   vi.mocked(api.fetchPublishedTrees).mockResolvedValue([{ ...tree, id: "public-1", name: "شجرة عامة منشورة", visibility: "public", latestState: "published", latestVersionId: "sealed-1", latestVersionNumber: 1 }]);
@@ -68,14 +70,16 @@ it("keeps the landing artwork visible when dashboard data is unavailable", async
   expect(host.querySelector(".metrics-grid")).toBeNull();
 });
 
-it("preserves the Sources presentation around the working evidence workspace", async () => {
+it("preserves the original editorial Sources identity with live management and zero demo clutter", async () => {
   await render("/sources");
-  expect(host.querySelectorAll(".source-stack-visual .source-sheet")).toHaveLength(3);
-  expect(host.querySelector(".source-library-copy h2")?.textContent).toContain("لا نخلط بين النص");
-  expect(host.querySelector(".source-library-section")).not.toBeNull();
+  expect(host.querySelector(".demo-banner")).toBeNull();
+  expect(host.querySelector(".source-library-hero")).not.toBeNull();
+  expect(host.querySelector(".source-stack-visual .source-sheet-front")).not.toBeNull();
+  expect(host.querySelector(".source-stats-row")).not.toBeNull();
+  expect(host.querySelector(".source-filter-aside")).not.toBeNull();
   expect(host.querySelector(".source-principles")).not.toBeNull();
-  expect(host.textContent).toContain("المكتبة المحفوظة");
-  expect(host.querySelector('.source-library-hero a[href="/import"]')).not.toBeNull();
+  expect(host.querySelector('a[href="/import"]')).not.toBeNull();
+  expect(host.querySelector('h1')?.textContent).toBe("المصدر أولاً");
 });
 
 it("redirects the old names index into a distinct task queue inside My trees", async () => {
@@ -168,10 +172,10 @@ it("does not hide the digital trees when the chart index fails", async () => {
 it("orders pages by workspace, discovery, then research, with direct name review", async () => {
   await render("/tree");
   const top = host.querySelector('.sidebar-workspace')!;
-  expect([...top.querySelectorAll('a:not(.nav-child)')].map((link) => link.getAttribute('href'))).toEqual(['/', '/tree', '/places']);
-  expect(top.querySelectorAll('a')).toHaveLength(3);
+  expect([...top.querySelectorAll('a:not(.nav-child)')].map((link) => link.getAttribute('href'))).toEqual(['/', '/tree', '/places', '/sources']);
+  expect(top.querySelectorAll('a')).toHaveLength(4);
   expect(host.querySelector('.sidebar-workspace a[href="/tree"]')?.classList.contains('nav-link-active')).toBe(true);
-  expect([...host.querySelectorAll('.sidebar-discovery a')].map((link) => link.getAttribute('href'))).toEqual(['/explore', '/sources']);
+  expect([...host.querySelectorAll('.sidebar-discovery a')].map((link) => link.getAttribute('href'))).toEqual(['/explore']);
   expect(host.querySelector('.sidebar-research details')).toBeNull();
   expect([...host.querySelectorAll('.sidebar-research nav a')].map((link) => link.getAttribute('href'))).toEqual(['/research', '/search']);
   expect(host.querySelector('.sidebar-research a[href="/places"]')).toBeNull();

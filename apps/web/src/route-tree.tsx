@@ -10,7 +10,8 @@ import { ResearchHubPage } from "./routes/research-hub";
 import { parseResearchSearch, parseDiscoverySearch } from "./lib/research-navigation";
 import { ResearchWorkspacePage } from "./routes/research-workspace";
 import { SourcesPage } from "./routes/sources";
-import { DataHygienePage } from "./routes/data-hygiene";
+import { SourceDetailPage } from "./routes/source-detail";
+import { parseSourceDetailSearch, parseSourcesSearch } from "./lib/sources-navigation";
 import { RegionWorkbenchPage } from "./routes/region-workbench";
 import { TreeByIdRoute, TreeVersionRoute } from "./routes/tree-route";
 import { ChartImportPage } from "./routes/chart-import";
@@ -103,14 +104,21 @@ const contradictionsRoute = createRoute({
 const sourcesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sources",
-  validateSearch: (search: Record<string, unknown>): { sourceId?: string; view?: "processing" } => ({ sourceId: typeof search.sourceId === "string" ? search.sourceId : undefined, view: search.view === "processing" ? "processing" : undefined }),
+  validateSearch: parseSourcesSearch,
   component: SourcesPage,
+});
+
+const sourceDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sources/$sourceId",
+  validateSearch: parseSourceDetailSearch,
+  component: SourceDetailPage,
 });
 
 const dataHygieneRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/data-hygiene",
-  component: DataHygienePage,
+  beforeLoad: () => { throw redirect({ to: "/sources", search: { view: "licenses" }, replace: true }); },
 });
 
 // The region workbench (plans 030-E/F): the tile queue over a plate's
@@ -199,6 +207,7 @@ export const routeTree = rootRoute.addChildren([
   entityResolutionRoute,
   contradictionsRoute,
   sourcesRoute,
+  sourceDetailRoute,
   dataHygieneRoute,
   regionWorkbenchRoute,
   chartImportRoute,

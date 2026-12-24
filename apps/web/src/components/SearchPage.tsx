@@ -112,7 +112,26 @@ function searchError(error: unknown): string {
 
 
 function SearchResultLink({ item, className, children }: { item: SearchResult; className: string; children: React.ReactNode }) {
-  if (item.kind === "source" || item.kind === "passage" || item.kind === "statement") return <Link className={className} to="/sources" search={{ sourceId: item.sourceId || (item.kind === "source" ? item.id : undefined) }}>{children}</Link>;
+  if (item.kind === "source" || item.kind === "passage" || item.kind === "statement") {
+    const targetSourceId = item.sourceId || (item.kind === "source" ? item.id : undefined);
+    if (targetSourceId) {
+      return (
+        <Link
+          className={className}
+          to="/sources/$sourceId"
+          params={{ sourceId: targetSourceId }}
+          search={{
+            tab: item.kind === "source" ? "overview" : "passages",
+            passageId: item.passageId || (item.kind === "passage" ? item.id : undefined),
+            statementId: item.statementId || (item.kind === "statement" ? item.id : undefined),
+          }}
+        >
+          {children}
+        </Link>
+      );
+    }
+    return <Link className={className} to="/sources" search={{}}>{children}</Link>;
+  }
   if (item.kind === "question") return <Link className={className} to="/research/$questionId" params={{ questionId: item.id }}>{children}</Link>;
   if (item.kind === "claim") return <Link className={className} to="/search" search={{ q: item.title, kind: "claims", claimId: item.id }}>{children}</Link>;
   const kind = ({ person: "people", family: "families", tribe: "tribes", place: "places" } as Record<string, string>)[item.kind];

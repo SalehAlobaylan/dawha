@@ -37,6 +37,27 @@ func (h sourceProcessingHandler) chartLibrary(w http.ResponseWriter, r *http.Req
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
+func (h sourceProcessingHandler) processingQueue(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.requireUser(w, r)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	limit := 100
+	if raw := strings.TrimSpace(q.Get("limit")); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil {
+			limit = parsed
+		}
+	}
+	items, err := h.Service.ListProcessingQueue(r.Context(), user.ID, q.Get("status"), q.Get("source_id"), limit)
+	if err != nil {
+		writeSourceProcessingError(w, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
 type judgeSourceSuggestionRequest struct {
 	Candidates []sourceprocessing.JudgeCandidate `json:"candidates"`
 }

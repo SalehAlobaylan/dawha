@@ -354,6 +354,8 @@ func (l *Limiter) Budgets() map[string]int {
 // of the match because a GET and a POST to the same path are not the same cost.
 func ClassFor(method, path string) string {
 	switch {
+	case method == http.MethodGet && (path == "/api/v1/auth/me" || path == "/api/v1/auth/dev/status"):
+		return ClassDefault
 	case isUnder(path, "/api/v1/auth"):
 		return ClassAuth
 	case strings.HasSuffix(path, "/files") && method == http.MethodPost:

@@ -2,17 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Check, Eye, FileText, GitBranch, Quote, Save, ScanSearch, Upload, X } from "lucide-react";
 import { ChangeEvent, FormEvent, useRef, useState } from "react";
-import { createSourceFileDownloadLink, createSourceTreeDraft, fetchSourceChartAnalysis, fetchSourcePageEvidence, fetchSourcePageEvidenceIndex, fetchSourceProcessing, fetchLatestNameReadingRun, controlNameReadingRun, readSourceTreeSuggestions, reextractReviewedPage as reextractReviewedPageAPI, reprocessSourceFile, reviewSourceCandidate, reviewSourcePage, startSourceChartAnalysis, uploadSourceFile } from "../lib/api";
+import { createSourceFileDownloadLink, fetchSourcePageEvidence, fetchSourcePageEvidenceIndex, fetchSourceProcessing, fetchLatestNameReadingRun, controlNameReadingRun, readSourceTreeSuggestions, reextractReviewedPage as reextractReviewedPageAPI, reprocessSourceFile, reviewSourceCandidate, reviewSourcePage, uploadSourceFile } from "../lib/api";
 import { ApiError } from "../lib/api";
 import { suggestBookQuoteSpans } from "../lib/book-quote-suggestions";
 import { StatusBadge } from "./StatusBadge";
-import type { NameReadingRun, ChartAnalysisView, SourceCandidate, SourcePageEvidence, SourcePageEvidenceIndex, SourcePageReviewInput, SourceProcessing, SourceProcessingRun, SourceTreeDraft } from "../types";
-import { SourceSuggestionReview } from "./SourceSuggestionReview";
-import { SourceTreeDraftDialog } from "./SourceTreeDraftDialog";
+import type { NameReadingRun, SourceCandidate, SourcePageEvidence, SourcePageEvidenceIndex, SourcePageReviewInput, SourceProcessing, SourceProcessingRun } from "../types";
 import { SourceBookAssertionDialog } from "./SourceBookAssertionDialog";
-import { SourceChartAnalysisDialog } from "./SourceChartAnalysisDialog";
-
-const JASSER_CHART_CHECKSUM = "5735335ee7b21c1c285882ba2411cb77d2615937e6e2188a8c35cbe8705307fd";
 
 interface SourceProcessingPanelProps {
   sourceId: string;
@@ -47,10 +42,6 @@ export function SourceProcessingPanel({ sourceId, sourceTitle, sourceType }: Sou
   const [message, setMessage] = useState("");
   const [pageReview, setPageReview] = useState<{ evidence?: SourcePageEvidence; fileUrl: string } | null>(null);
   const [pageReviewLoading, setPageReviewLoading] = useState(false);
-  const [treeDraft, setTreeDraft] = useState<SourceTreeDraft | null>(null);
-  const [suggestionFileID, setSuggestionFileID] = useState<string | null>(null);
-  const [treeDraftLoading, setTreeDraftLoading] = useState(false);
-  const [chartAnalysis, setChartAnalysis] = useState<{ fileId: string; initial: ChartAnalysisView } | null>(null);
   const processingQuery = useQuery({
     queryKey: ["source-processing", sourceId],
     queryFn: () => fetchSourceProcessing(sourceId),
@@ -96,22 +87,7 @@ export function SourceProcessingPanel({ sourceId, sourceTitle, sourceType }: Sou
     },
   });
 
-  const chartAnalysisMutation = useMutation({
-    mutationFn: async (fileId: string) => {
-      try {
-        return await fetchSourceChartAnalysis(fileId);
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return startSourceChartAnalysis(fileId);
-        throw error;
-      }
-    },
-    onSuccess: async (initial, fileId) => {
-      setChartAnalysis({ fileId, initial });
-      setMessage("فُتحت مساحة التحليل البصري. النتائج تجريبية ولا تُضاف إلى الاستيراد.");
-      await queryClient.invalidateQueries({ queryKey: ["source-processing", sourceId] });
-    },
-    onError: (cause) => setMessage(errorMessage(cause)),
-  });
+
   const reviewMutation = useMutation({
     mutationFn: ({ candidateId, decision, note }: { candidateId: string; decision: "accepted" | "rejected"; note: string }) => reviewSourceCandidate(candidateId, decision, note || undefined),
     onSuccess: async () => {
@@ -183,19 +159,7 @@ export function SourceProcessingPanel({ sourceId, sourceTitle, sourceType }: Sou
       setPageReviewLoading(false);
     }
   };
-  const startTreeDraft = async (fileId: string) => {
-    setTreeDraftLoading(true);
-    setMessage("");
-    try {
-      const draft = await createSourceTreeDraft(fileId, sourceTitle);
-      setTreeDraft(draft);
-      setMessage(`أُنشئت مسودة مراجعة من ${draft.nodes.length} اقتراحات أسماء على ${draft.pages.length} صفحات. لم تُضف أي علاقة تلقائياً.`);
-    } catch (draftError) {
-      setMessage(errorMessage(draftError));
-    } finally {
-      setTreeDraftLoading(false);
-    }
-  };
+
   const savePageReview = async (input: SourcePageReviewInput) => {
     const current = pageReview?.evidence;
     if (!current) throw new Error("افتح صفحة مستخرجة أولاً لحفظ مراجعتها.");
@@ -248,20 +212,16 @@ export function SourceProcessingPanel({ sourceId, sourceTitle, sourceType }: Sou
       {error ? <div className="evidence-workspace-error" role="alert">{errorMessage(error)}</div> : null}
       {processingQuery.isPending ? <p className="evidence-empty">جارٍ تحميل حالة المعالجة…</p> : null}
       {pageReviewLoading ? <div className="evidence-workspace-message" role="status">جارٍ تحميل الملف الأصلي وقراءات الصفحات…</div> : null}
-      {treeDraftLoading ? <div className="evidence-workspace-message" role="status">جارٍ تجهيز مسودة الشجرة ومربعات الأسماء…</div> : null}
-      {processing ? <ProcessingSummary processing={processing} sourceType={sourceType} reviewPending={reviewMutation.isPending} reviewNote={reviewNote} setReviewNote={setReviewNote} onReview={(candidateId, decision) => reviewMutation.mutate({ candidateId, decision, note: reviewNote })} onViewPage={viewSourcePage} onViewOriginalPDF={viewOriginalPDF} onStartTreeDraft={(fileId) => void startTreeDraft(fileId)} treeDraftLoading={treeDraftLoading} reprocessPending={reprocessMutation.isPending} onReprocess={(fileId) => reprocessMutation.mutate(fileId)} chartAnalysisPending={chartAnalysisMutation.isPending} onStartChartAnalysis={(fileId) => chartAnalysisMutation.mutate(fileId)} onReviewSuggestions={(fileId) => setSuggestionFileID(fileId)} suggestionReadPending={suggestionReadMutation.isPending} onReadSuggestions={(fileId) => suggestionReadMutation.mutate(fileId)} /> : null}
+      {processing ? <ProcessingSummary processing={processing} sourceType={sourceType} reviewPending={reviewMutation.isPending} reviewNote={reviewNote} setReviewNote={setReviewNote} onReview={(candidateId, decision) => reviewMutation.mutate({ candidateId, decision, note: reviewNote })} onViewPage={viewSourcePage} onViewOriginalPDF={viewOriginalPDF} reprocessPending={reprocessMutation.isPending} onReprocess={(fileId) => reprocessMutation.mutate(fileId)} suggestionReadPending={suggestionReadMutation.isPending} onReadSuggestions={(fileId) => suggestionReadMutation.mutate(fileId)} /> : null}
       {pageReview ? <SourcePageReviewDialog review={pageReview} sourceType={sourceType} onClose={() => setPageReview(null)} onSaveReview={savePageReview} onBookAssertionAccepted={async () => {
         await queryClient.invalidateQueries({ queryKey: ["source", sourceId] });
         await queryClient.invalidateQueries({ queryKey: ["sources"] });
       }} reextractPending={pageReextractMutation.isPending} onReextractReviewedPage={(evidence) => pageReextractMutation.mutateAsync(evidence)} /> : null}
-      {treeDraft ? <SourceTreeDraftDialog initialDraft={treeDraft} onClose={() => setTreeDraft(null)} onChanged={setTreeDraft} /> : null}
-      {suggestionFileID ? <SourceSuggestionReview key={suggestionFileID} fileId={suggestionFileID} sourceTitle={sourceTitle} onClose={() => setSuggestionFileID(null)} /> : null}
-      {chartAnalysis ? <SourceChartAnalysisDialog fileId={chartAnalysis.fileId} titleAr={sourceTitle} initial={chartAnalysis.initial} onClose={() => setChartAnalysis(null)} onManualDraft={(fileId) => { setChartAnalysis(null); void startTreeDraft(fileId); }} /> : null}
     </section>
   );
 }
 
-function ProcessingSummary({ processing, sourceType, reviewPending, reviewNote, setReviewNote, onReview, onViewPage, onViewOriginalPDF, onStartTreeDraft, treeDraftLoading, reprocessPending, onReprocess, chartAnalysisPending, onStartChartAnalysis, onReviewSuggestions, suggestionReadPending, onReadSuggestions }: { processing: SourceProcessing; sourceType: string; reviewPending: boolean; reviewNote: string; setReviewNote: (value: string) => void; onReview: (candidateId: string, decision: "accepted" | "rejected") => void; onViewPage: (fileId: string, pageNumber: number) => void; onViewOriginalPDF: (fileId: string) => void; onStartTreeDraft: (fileId: string) => void; treeDraftLoading: boolean; reprocessPending: boolean; onReprocess: (fileId: string) => void; chartAnalysisPending: boolean; onStartChartAnalysis: (fileId: string) => void; onReviewSuggestions: (fileId: string) => void; suggestionReadPending: boolean; onReadSuggestions: (fileId: string) => void }) {
+function ProcessingSummary({ processing, sourceType, reviewPending, reviewNote, setReviewNote, onReview, onViewPage, onViewOriginalPDF, reprocessPending, onReprocess, suggestionReadPending, onReadSuggestions }: { processing: SourceProcessing; sourceType: string; reviewPending: boolean; reviewNote: string; setReviewNote: (value: string) => void; onReview: (candidateId: string, decision: "accepted" | "rejected") => void; onViewPage: (fileId: string, pageNumber: number) => void; onViewOriginalPDF: (fileId: string) => void; reprocessPending: boolean; onReprocess: (fileId: string) => void; suggestionReadPending: boolean; onReadSuggestions: (fileId: string) => void }) {
   const latestRun = processing.runs[0];
   const recentRuns = processing.runs.slice(0, 8);
   const runSummary = <>
@@ -281,17 +241,15 @@ function ProcessingSummary({ processing, sourceType, reviewPending, reviewNote, 
         <div className="source-processing-file-detail">
           <span>{file.originalFilenameAr}</span>
           {file.processingError ? <p className="source-processing-error">{file.processingError}</p> : null}
-          {sourceType === "family_document" && isVisualSource(file.mimeType) ? <div className="tree-library-actions"><Link className="primary-button" to="/tree/charts/$fileId/names" params={{ fileId: file.id }}><ScanSearch size={15} /> مراجعة اقتراحات الأسماء</Link><Link className="secondary-button" to="/import" search={{ sourceId: processing.sourceId, fileId: file.id }}><GitBranch size={15} /> الوصلات والشجرة</Link></div> : null}
+          {sourceType === "family_document" && isVisualSource(file.mimeType) ? <div className="tree-library-actions"><Link className="primary-button" to="/tree/charts/$fileId" params={{ fileId: file.id }}><GitBranch size={15} /> فتح مساحة المشجر</Link><Link className="secondary-button" to="/tree/charts/$fileId/names" params={{ fileId: file.id }}><ScanSearch size={15} /> مراجعة الأسماء</Link><Link className="secondary-button" to="/import" search={{ sourceId: processing.sourceId, fileId: file.id }}>الوصلات والشجرة</Link></div> : null}
           {isVisualSource(file.mimeType) ? <>
-            <details className="source-file-tools"><summary>أدوات الملف والقراءة المتقدمة</summary>
-            <button className="source-pdf-page-index-toggle" type="button" disabled={active || reprocessPending || (file.processingStatus !== "succeeded" && file.processingStatus !== "failed")} onClick={() => onReprocess(file.id)}>{reprocessPending ? "جارٍ بدء إعادة القراءة…" : file.mimeType === "application/pdf" ? "إعادة OCR بدقة أعلى (400 نقطة/بوصة)" : "إعادة قراءة الصورة"}</button>
-            {file.mimeType === "application/pdf" ? <>
-              <button className="source-pdf-page-index-toggle" type="button" onClick={() => void onViewOriginalPDF(file.id)}><Eye size={14} /> فتح ملف PDF الأصلي</button>
-              <SourcePDFPagePicker fileId={file.id} onViewPage={onViewPage} />
-              {sourceType === "family_document" && file.checksumSha256.toLowerCase() === JASSER_CHART_CHECKSUM ? <><button className="source-chart-analysis-start" type="button" disabled={chartAnalysisPending} onClick={() => onStartChartAnalysis(file.id)}><ScanSearch size={15} /> {chartAnalysisPending ? "جارٍ فتح تحليل الرؤية…" : "فتح التحليل البصري التجريبي"}</button><small className="source-chart-analysis-hint">متاح لهذا الملف الخاص فقط. اقتراحات الرؤية معزولة عن الاستيراد حتى تأهيلها معيارياً.</small></> : null}
-            </> : <button className="source-pdf-page-index-toggle" type="button" onClick={() => onViewPage(file.id, 1)}><Eye size={14} /> عرض الصفحة الأصلية</button>}
-            {sourceType === "family_document" ? <><button className="source-tree-draft-start" type="button" disabled={treeDraftLoading || file.processingStatus !== "succeeded"} onClick={() => onStartTreeDraft(file.id)}><GitBranch size={15} /> إعداد مسودة شجرة من هذا الملف</button><button className="source-tree-draft-start" type="button" disabled={suggestionReadPending} onClick={() => onReadSuggestions(file.id)}><ScanSearch size={15} /> قراءة الملف واستخراج الأسماء</button><button className="source-tree-draft-start" type="button" onClick={() => onReviewSuggestions(file.id)}><Quote size={15} /> مراجعة اقتراحات القراءة</button><small className="source-tree-draft-start-hint">ستراجع الأسماء على صورة كل صفحة؛ تبقى الوصلات لمرحلة مسودة الشجرة.</small><NameReadingRunStatus fileId={file.id} /></> : null}
-            </details>
+            <div className="source-file-primary-actions">
+              {file.mimeType === "application/pdf" ? <button className="secondary-button" type="button" onClick={() => void onViewOriginalPDF(file.id)}><Eye size={14} /> فتح PDF الأصلي</button> : <button className="secondary-button" type="button" onClick={() => onViewPage(file.id, 1)}><Eye size={14} /> عرض الصفحة الأصلية</button>}
+              <button className="secondary-button" type="button" disabled={active || reprocessPending || (file.processingStatus !== "succeeded" && file.processingStatus !== "failed")} onClick={() => onReprocess(file.id)}>{reprocessPending ? "جارٍ بدء إعادة القراءة…" : file.mimeType === "application/pdf" ? "إعادة OCR (400 DPI)" : "إعادة قراءة الصورة"}</button>
+              {sourceType === "family_document" ? <button className="secondary-button" type="button" disabled={suggestionReadPending} onClick={() => onReadSuggestions(file.id)}><ScanSearch size={14} /> تشغيل قراءة الأسماء</button> : null}
+            </div>
+            {file.mimeType === "application/pdf" ? <SourcePDFPagePicker fileId={file.id} onViewPage={onViewPage} /> : null}
+            {sourceType === "family_document" ? <NameReadingRunStatus fileId={file.id} /> : null}
           </> : null}
         </div>
         <StatusBadge tone={file.processingStatus === "failed" ? "disputed" : "source"}>{file.processingStatus === "succeeded" ? "اكتملت" : file.processingStatus === "failed" ? "فشلت" : "قيد المعالجة"}</StatusBadge>

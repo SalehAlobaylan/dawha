@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
 
 type Handler struct {
@@ -25,6 +26,10 @@ type loginRequest struct {
 	Password string `json:"password"`
 }
 
+type devQuickSignInRequest struct {
+	Role string `json:"role"`
+}
+
 func (h Handler) Register(w http.ResponseWriter, r *http.Request) {
 	var request registerRequest
 	if !decodeJSON(w, r, &request) {
@@ -41,7 +46,7 @@ func (h Handler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.setSessionCookie(w, token)
-	h.writeUser(w, http.StatusCreated, user)
+	writeJSON(w, http.StatusCreated, map[string]any{"user": user, "roles": []Role{RoleRegistered}})
 }
 
 func (h Handler) Login(w http.ResponseWriter, r *http.Request) {
@@ -54,8 +59,30 @@ func (h Handler) Login(w http.ResponseWriter, r *http.Request) {
 		writeAuthError(w, err)
 		return
 	}
+	roles, err := h.Service.CurrentRoles(r.Context(), user.ID)
+	if err != nil {
+		writeAuthError(w, err)
+		return
+	}
 	h.setSessionCookie(w, token)
-	writeJSON(w, http.StatusOK, map[string]any{"user": user})
+	writeJSON(w, http.StatusOK, map[string]any{"user": user, "roles": roles})
+}
+
+// DevQuickSignInStatus reports whether the local development quick sign-in
+// route and its backing database are ready, along with the supported dev
+// personas. Like DevQuickSignIn, it is registered only when the server's
+// development flag is on and rejects non-loopback requests with 404.
+func (h Handler) DevQuickSignInStatus(w http.ResponseWriter, r *http.Request) {
+	if !isLoopbackRequest(r) {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	writeJSON(w, http.StatusOK, map[string]any{
+		"enabled":        true,
+		"database_ready": h.Service.DatabaseReady(r.Context()),
+		"presets":        DevQuickSignInPresets(),
+	})
 }
 
 // DevQuickSignIn is a deliberately local-only convenience for development.
@@ -67,13 +94,33 @@ func (h Handler) DevQuickSignIn(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	user, token, err := h.Service.QuickSignIn(r.Context())
+	requestedRole := RoleRegistered
+	if r.Body != nil {
+		bodyBytes, err := io.ReadAll(io.LimitReader(r.Body, 1<<16))
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "valid JSON is required"})
+			return
+		}
+		if len(strings.TrimSpace(string(bodyBytes))) > 0 {
+			var req devQuickSignInRequest
+			decoder := json.NewDecoder(strings.NewReader(string(bodyBytes)))
+			decoder.DisallowUnknownFields()
+			if err := decoder.Decode(&req); err != nil {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "valid JSON is required"})
+				return
+			}
+			if trimmed := strings.TrimSpace(req.Role); trimmed != "" {
+				requestedRole = Role(trimmed)
+			}
+		}
+	}
+	user, roles, token, err := h.Service.QuickSignInAs(r.Context(), requestedRole)
 	if err != nil {
 		writeAuthError(w, err)
 		return
 	}
 	h.setSessionCookie(w, token)
-	h.writeUser(w, http.StatusOK, user)
+	writeJSON(w, http.StatusOK, map[string]any{"user": user, "roles": roles})
 }
 
 func isLoopbackRequest(r *http.Request) bool {
@@ -152,6 +199,7 @@ func (h Handler) setSessionCookie(w http.ResponseWriter, token string) {
 		Name:     sessionCookieName,
 		Value:    token,
 		Path:     "/",
+		Expires:  time.Now().UTC().Add(h.Service.SessionTTL),
 		MaxAge:   int(h.Service.SessionTTL.Seconds()),
 		HttpOnly: true,
 		Secure:   h.SecureCookies,
@@ -183,7 +231,7 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, destination any) bool {
 
 func writeAuthError(w http.ResponseWriter, err error) {
 	switch err {
-	case ErrEmailTaken, ErrWeakPassword:
+	case ErrEmailTaken, ErrWeakPassword, ErrInvalidQuickSignInRole:
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 	case ErrInvalidCredentials:
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid email or password"})

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { routeTree } from "../route-tree";
 import * as api from "../lib/api";
 
-vi.mock("../lib/api", async (original) => ({ ...await original<typeof import("../lib/api")>(), fetchSessionStatus: vi.fn(), fetchResearchAccess: vi.fn(), fetchQuestions: vi.fn(), createQuestion: vi.fn(), fetchResearchWorkspace: vi.fn(), fetchQuestion: vi.fn(), updateQuestion: vi.fn(), addQuestionNote: vi.fn(), linkQuestionSource: vi.fn(), fetchSources: vi.fn(), fetchSourceProcessing: vi.fn(), fetchSearch: vi.fn(), fetchDictionaryIndex: vi.fn(), fetchDictionaryDetail: vi.fn(), fetchClaim: vi.fn(), queryResearch: vi.fn(), fetchEntityResolutionCandidates: vi.fn(), fetchEntityResolutionMerges: vi.fn(), fetchEntityResolutionRun: vi.fn(), runEntityResolution: vi.fn(), fetchContradictionFindings: vi.fn(), fetchContradictionRun: vi.fn(), startContradictionRun: vi.fn() }));
+vi.mock("../lib/api", async (original) => ({ ...await original<typeof import("../lib/api")>(), fetchSessionStatus: vi.fn(), fetchResearchAccess: vi.fn(), fetchQuestions: vi.fn(), createQuestion: vi.fn(), fetchResearchWorkspace: vi.fn(), fetchQuestion: vi.fn(), updateQuestion: vi.fn(), addQuestionNote: vi.fn(), linkQuestionSource: vi.fn(), fetchSources: vi.fn(), fetchSourcesList: vi.fn(), fetchSourceProcessing: vi.fn(), fetchProcessingQueue: vi.fn(), fetchDataHygieneReport: vi.fn(), fetchSearch: vi.fn(), fetchDictionaryIndex: vi.fn(), fetchDictionaryDetail: vi.fn(), fetchClaim: vi.fn(), queryResearch: vi.fn(), fetchEntityResolutionCandidates: vi.fn(), fetchEntityResolutionMerges: vi.fn(), fetchEntityResolutionRun: vi.fn(), runEntityResolution: vi.fn(), fetchContradictionFindings: vi.fn(), fetchContradictionRun: vi.fn(), startContradictionRun: vi.fn() }));
 const questionId = "a0000000-0000-4000-8000-000000000001";
 const question = { id: questionId, titleAr: "سؤال محفوظ للتحقيق", descriptionAr: "السياق", status: "under_investigation", priority: "high", createdAt: "2026-10-29", updatedAt: "2026-10-29", claimCount: 0, sourceCount: 0 };
 const workspace = { context: { questionId, questionTitleAr: question.titleAr, questionStatus: question.status }, permissions: { canRunResearch: true, canManageSelectedQuestion: true, canCreateQuestion: true }, claims: [], sources: [], treeContexts: [], mapFeatures: [], timeline: [], questions: [], disputes: [], notes: [], findings: [], identityCandidates: [], history: [] };
@@ -22,7 +22,10 @@ beforeEach(() => {
   vi.mocked(api.fetchResearchWorkspace).mockResolvedValue(workspace as never);
   vi.mocked(api.fetchQuestion).mockResolvedValue(questionDetail as never);
   vi.mocked(api.fetchSources).mockResolvedValue([{ id: "source-1", titleAr: "مصدر محفوظ" }] as never);
+  vi.mocked(api.fetchSourcesList).mockResolvedValue({ items: [{ id: "source-1", titleAr: "مصدر محفوظ" }] as never });
   vi.mocked(api.fetchSourceProcessing).mockResolvedValue({ sourceId: "source-1", files: [{ id: "file-1", sourceId: "source-1", originalFilenameAr: "مشجر.pdf", processingStatus: "failed", processingError: "خطأ محفوظ" }], runs: [], candidates: [] } as never);
+  vi.mocked(api.fetchProcessingQueue).mockResolvedValue([{ fileId: "file-1", sourceId: "source-1", sourceTitleAr: "مصدر محفوظ", sourceType: "family_document", originalFilenameAr: "مشجر.pdf", mimeType: "application/pdf", byteSize: 1024, fileStatus: "failed", processingError: "خطأ محفوظ", pageCount: 1, passageCount: 0, candidateCount: 0, detectedNames: 0, namedCount: 0, updatedAt: "2026-12-01T00:00:00Z" }]);
+  vi.mocked(api.fetchDataHygieneReport).mockResolvedValue({ total_sources: 1, missing_license_count: 1, limit: 100, truncated: false, sources: [{ id: "source-1", title_ar: "مصدر محفوظ", author_ar: null, source_type: "book", dependency_status: "unknown", has_license: false, license: null, license_note: null, file_count: 1, passage_count: 0, association_count: 0 }] });
   vi.mocked(api.fetchSearch).mockResolvedValue({ query: "محمد", normalizedQuery: "محمد", total: 3, groups: [{ key: "names", label: "الأسماء", items: [{ id: "person-1", kind: "person", title: "محمد بن سعد", score: 1 }] }, { key: "sources", label: "المصادر", items: [{ id: "source-1", kind: "source", title: "مصدر محفوظ", score: 1 }] }, { key: "questions", label: "الأسئلة", items: [{ id: questionId, kind: "question", title: question.titleAr, score: 1 }] }] });
   vi.mocked(api.fetchDictionaryIndex).mockResolvedValue({ kind: "people", query: "", items: [{ id: "person-1", kind: "person", nameAr: "محمد بن سعد", count: 0 }] });
   vi.mocked(api.fetchDictionaryDetail).mockResolvedValue({ id: "person-1", kind: "person", nameAr: "محمد بن سعد", aliases: [], historicalNames: [], branches: [], places: [], families: [], people: [], tribes: [], publishedTrees: [{ id: "tree-1", nameAr: "شجرة منشورة", versionId: "published-1", versionNumber: 1 }], sources: [], migrations: [], claims: [], questions: [], badgeCaption: "" });
@@ -77,7 +80,7 @@ it("merges search and the index and preserves exact result destinations", async 
   await render('/search?q=محمد');
   expect(host.querySelectorAll('.search-result-row')).toHaveLength(3);
   expect(host.querySelector('a[href="/search?view=index&kind=people&id=person-1"]')).not.toBeNull();
-  expect(host.querySelector('a[href="/sources?sourceId=source-1"]')).not.toBeNull();
+  expect(host.querySelector('a[href="/sources/source-1?tab=overview"]')).not.toBeNull();
   expect(host.querySelector(`a[href="/research/${questionId}"]`)).not.toBeNull();
 });
 it("opens bookmarked index records directly and links their published versions", async () => {
@@ -88,16 +91,18 @@ it("opens bookmarked index records directly and links their published versions",
   expect(host.querySelector('.dictionary-detail-head h2')?.textContent).toBe('محمد بن سعد');
   expect(host.querySelector('a[href="/tree/tree-1/versions/published-1?from=explore"]')).not.toBeNull();
 });
-it("moves Jobs to source processing without manual worker controls", async () => {
+it("moves Jobs to cross-source processing queue and redirects data-hygiene to licenses", async () => {
   const router = await render('/jobs');
   expect(router.state.location.pathname).toBe('/sources');
   expect(router.state.location.search.view).toBe('processing');
   expect(host.textContent).not.toContain('manual-worker');
   expect(host.textContent).not.toContain('Payload JSON');
-  await act(async () => router.navigate({ to: '/sources', search: { view: 'processing', sourceId: 'source-1' } })); await settle();
   expect(host.textContent).toContain('مشجر.pdf');
-  expect(host.textContent).toContain('تحتاج المعالجة إلى متابعة');
-  expect(host.querySelector('a[href="/sources?sourceId=source-1"]')).not.toBeNull();
+  expect(host.textContent).toContain('تحتاج متابعة');
+  expect(host.querySelector('a[href="/sources/source-1?tab=files"]')).not.toBeNull();
+  await act(async () => router.navigate({ to: '/data-hygiene' })); await settle();
+  expect(router.state.location.pathname).toBe('/sources');
+  expect(router.state.location.search.view).toBe('licenses');
 });
 it("does not render review actions or request protected data without the role", async () => {
   vi.mocked(api.fetchResearchAccess).mockResolvedValue({ signedIn: true, canReview: false, canMerge: false });
